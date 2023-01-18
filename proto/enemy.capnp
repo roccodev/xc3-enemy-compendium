@@ -1,26 +1,71 @@
 @0xf7b10b48042f1095;
 
+using Drops = import "drops.capnp";
+
 struct Enemy {
     # The enemy ID from FLD_EnemyData
-    fld_id @0 : UInt32;
+    fldId @0 : UInt32;
     # The enemy ID from BTL_Enemy
-    btl_id @1 : UInt32;
+    btlId @1 : UInt32;
     # The enemy's default level
-    default_level @2 : UInt16;
+    defaultLevel @2 : UInt16;
     # Other levels the enemy can be found at, e.g. due to level 
     # randomization or superboss refights
-    extra_levels @3 : UInt16[];
+    extraLevels @3 : List(UInt16);
     # The enemy's main category
     type @4 : EnemyType;
+    # Enemy stat modifiers
+    stats @5 : EnemyStats;
+    # Enemy art slots, a 0 is an empty slot (art IDs start at 1)
+    artSlots @6 : List(UInt32);
+    # Enemy passives
+    effectSlots @7 : List(UInt32);
+    # HP threshold for the enemy to enrage
+    rageHpThreshold @8 : UInt8;
+    # frame interval for the enemy to refresh their enrage status
+    rageInterval @9 : UInt32;
+    # First AI profile, or 0 if none
+    enemyAiHead @10: UInt32;
+    # Second AI profile, or 0 if none
+    enemyAiTail @11: UInt32;
+    # The enemy's name
+    name @12 : Text;
+    soulhacker : union {
+        none @13 : Void;
+        art @14 : Text;
+        skill @15 : Text; 
+    }
+    expRate @16 : UInt8;
+    goldRate @17 : UInt8;
+    dropTable @18 : Drops.DropTable;
+    # Whether the enemy is affected by level differences
+    hasLvRev @19 : Bool;
 }
 
 struct EnemyStats {
-    
+    hp @0 : UInt32;
+    strength @1 : UInt32;
+    healPower @2 : UInt32;
+    dexterity @3 : UInt32;
+    agility @4 : UInt32;
+    physDef @5 : UInt32;
+    ethDef @6 : UInt32;
+    critRate @7 : UInt8;
+    blockRateF @8 : UInt8;
+    blockRateB @9 : UInt8;
+    blockRateL @10 : UInt8;
+    blockRateR @11 : UInt8;
+    resistBreak @12 : UInt16;
+    resistKnock @13 : UInt16;
+    resistBlow @14 : UInt16;
+    resistDebuffPhys @15 : UInt16;
+    resistDebuffEth @16 : UInt16;
+    resistSmash @17 : UInt16;
 }
 
 enum EnemyType {
-    Boss @0;
-    Unique @1;
-    Elite @2;
-    Normal @3;
+    boss @0;
+    unique @1;
+    elite @2;
+    normal @3;
 }
