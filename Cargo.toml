@@ -1,0 +1,9 @@
+[package]
+name = "xc3-enemy-compendium"
+authors = ["RoccoDev <hey@rocco.dev>"]
+version = "0.1.0"
+edition = "2021"
+license = "gpl-3.0"
+
+[dependencies]
+bdat = { git = "https://github.com/RoccoDev/bdat-rs" }
