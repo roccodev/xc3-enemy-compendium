@@ -20,7 +20,7 @@ use bdat::Label;
 use crate::{
     error::{Error, Result},
     proto::enemy_capnp::EnemyType,
-    tables::{FromBdat, TableRow},
+    tables::{BdatName, FromBdat, TableRow},
 };
 
 impl<'t> FromBdat<'t> for crate::proto::enemy_capnp::enemy::Builder<'_> {
@@ -51,7 +51,24 @@ impl<'t> FromBdat<'t> for crate::proto::enemy_capnp::enemy::Builder<'_> {
                 );
         }
 
-        self.set_name(&get_enemy_name(bdat).ok_or(Error::NoNameFound)?);
+        self.set_name(get_enemy_name(bdat).ok_or(Error::NoNameFound)?);
+
+        {
+            let mut soulhacker = self.reborrow().init_soulhacker();
+            if let Some(art) = crate::arts::get_pc_art_name(
+                &bdat.tables,
+                bdat.get(hash!("GetEnArts")).into_integer(),
+            ) {
+                soulhacker.set_art(art);
+            } else if let Some(skill) = crate::arts::get_pc_skill_name(
+                &bdat.tables,
+                bdat.get(hash!("GetEnSkill")).into_integer(),
+            ) {
+                soulhacker.set_skill(skill);
+            } else {
+                soulhacker.set_none(());
+            }
+        }
 
         let btl_enemy_id = bdat.get(hash!("IdBattleEnemy")).into_integer() as usize;
         let btl_enemy_row = bdat
@@ -130,7 +147,7 @@ impl<'t> FromBdat<'t> for crate::proto::enemy_capnp::enemy_stats::Builder<'_> {
     }
 }
 
-fn get_enemy_name(row: &TableRow) -> Option<String> {
+pub fn get_enemy_name<'t>(row: &'t TableRow<'t>) -> Option<&'t str> {
     // Enemies either have a MsgName or a NPCName (or neither). MsgName is a pointer
     // to the `msg_enemy_name` table, while NPCName is the hash ID of a NPC in the
     // `FLD_NpcList` table. To get the name from there, we read `FLD_NpcResource`,
@@ -138,7 +155,7 @@ fn get_enemy_name(row: &TableRow) -> Option<String> {
     let name_idx = row.get(hash!("MsgName")).into_integer();
     if name_idx != 0 {
         let name = row.tables.msg_enemy_name.get_row(name_idx as usize)?;
-        return Some(TableRow::new(&row.tables, name, name_idx as usize).get_name());
+        return Some(name.get_name()?);
     }
 
     let npc_id = row.get(hash!("NPCName")).into_integer();
@@ -164,5 +181,5 @@ fn get_enemy_name(row: &TableRow) -> Option<String> {
     row.tables
         .msg_npc_name
         .get_row_by_hash(name_id)
-        .map(|name| TableRow::new(&row.tables, name, 0).get_name())
+        .and_then(|name| name.get_name())
 }

@@ -25,7 +25,8 @@ macro_rules! hash {
     };
 }
 
-mod enemy;
+pub(crate) mod arts;
+pub(crate) mod enemy;
 pub(crate) mod error;
 #[allow(dead_code)]
 pub(crate) mod proto;
@@ -34,7 +35,7 @@ mod tables;
 fn main() {
     let bdats = Tables::load(&std::env::args().nth(1).unwrap()).unwrap();
     let mut builder = capnp::message::Builder::new_default();
-    let mut package = builder.init_root::<proto::main_capnp::package::Builder>();
+    let package = builder.init_root::<proto::main_capnp::package::Builder>();
 
     let enemy_len = bdats.fld_enemy_data.row_count();
     let mut enemies = package.init_enemies(enemy_len.try_into().unwrap());
