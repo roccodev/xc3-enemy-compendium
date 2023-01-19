@@ -19,7 +19,6 @@ use std::fs::File;
 
 use tables::{FromBdat, TableRow, Tables};
 
-#[macro_use]
 macro_rules! hash {
     ($name:expr) => {
         ::bdat::Label::Hash(::bdat::hash::murmur3_str($name))

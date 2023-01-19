@@ -35,8 +35,8 @@ struct Enemy {
         art @14 : Text;
         skill @15 : Text; 
     }
-    expRate @16 : UInt8;
-    goldRate @17 : UInt8;
+    expRate @16 : UInt16;
+    goldRate @17 : UInt16;
     dropTable @18 : Drops.DropTable;
     # Whether the enemy is affected by level differences
     hasLvRev @19 : Bool;
@@ -48,8 +48,8 @@ struct EnemyStats {
     healPower @2 : UInt32;
     dexterity @3 : UInt32;
     agility @4 : UInt32;
-    physDef @5 : UInt32;
-    ethDef @6 : UInt32;
+    physDef @5 : Int32;
+    ethDef @6 : Int32;
     critRate @7 : UInt8;
     blockRateF @8 : UInt8;
     blockRateB @9 : UInt8;
@@ -64,8 +64,7 @@ struct EnemyStats {
 }
 
 enum EnemyType {
-    boss @0;
-    unique @1;
-    elite @2;
-    normal @3;
+    normal @0;
+    boss @1;
+    unique @2;
 }
