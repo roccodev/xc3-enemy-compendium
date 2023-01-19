@@ -5,7 +5,7 @@ version = 3
 [[package]]
 name = "bdat"
 version = "0.1.0-alpha.2"
-source = "git+https://github.com/RoccoDev/bdat-rs#966acd601170c504f629656d0e3205e8ed75f702"
+source = "git+https://github.com/RoccoDev/bdat-rs#0ad490a8455d4878cb49d6a1aa4d1d4ad831e0b6"
 dependencies = [
  "byteorder",
  "enum-kinds",

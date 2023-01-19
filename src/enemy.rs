@@ -15,13 +15,16 @@
 // You should have received a copy of the GNU General Public License
 // along with xc3-enemy-compendium.  If not, see <http://www.gnu.org/licenses/>.
 
+use bdat::Label;
+
 use crate::{
+    error::{Error, Result},
     proto::enemy_capnp::EnemyType,
     tables::{FromBdat, TableRow},
 };
 
 impl<'t> FromBdat<'t> for crate::proto::enemy_capnp::enemy::Builder<'_> {
-    fn from_bdat(&mut self, bdat: &TableRow) {
+    fn from_bdat(&mut self, bdat: &TableRow) -> Result<()> {
         self.set_fld_id(bdat.row_id.try_into().unwrap());
         let level = bdat.get(hash!("Level")).into_integer().try_into().unwrap();
         self.set_default_level(level);
@@ -47,6 +50,9 @@ impl<'t> FromBdat<'t> for crate::proto::enemy_capnp::enemy::Builder<'_> {
                         .collect::<Vec<_>>(),
                 );
         }
+
+        self.set_name(&get_enemy_name(bdat).ok_or(Error::NoNameFound)?);
+
         let btl_enemy_id = bdat.get(hash!("IdBattleEnemy")).into_integer() as usize;
         let btl_enemy_row = bdat
             .tables
@@ -63,7 +69,7 @@ impl<'t> FromBdat<'t> for crate::proto::enemy_capnp::enemy::Builder<'_> {
         self.set_enemy_ai_tail(btl_enemy_row.get(hash!("EnemyAiTail")).into_integer());
         self.set_rage_hp_threshold(btl_enemy_row.get(hash!("RageParam")).into_integer() as u8);
         self.set_rage_interval(btl_enemy_row.get(hash!("RageInterval")).into_integer());
-        self.reborrow().init_stats().from_bdat(&btl_enemy_row);
+        self.reborrow().init_stats().from_bdat(&btl_enemy_row)?;
 
         let arts: Vec<u32> = (0..16)
             .into_iter()
@@ -95,11 +101,13 @@ impl<'t> FromBdat<'t> for crate::proto::enemy_capnp::enemy::Builder<'_> {
             .as_slice()
             .unwrap()
             .copy_from_slice(&effects);
+
+        Ok(())
     }
 }
 
 impl<'t> FromBdat<'t> for crate::proto::enemy_capnp::enemy_stats::Builder<'_> {
-    fn from_bdat(&mut self, bdat: &TableRow) {
+    fn from_bdat(&mut self, bdat: &TableRow) -> Result<()> {
         self.set_hp(bdat.get(hash!("StRevHp")).into_integer());
         self.set_strength(bdat.get(hash!("StRevStr")).into_integer());
         self.set_heal_power(bdat.get(hash!("StRevHeal")).into_integer());
@@ -118,5 +126,43 @@ impl<'t> FromBdat<'t> for crate::proto::enemy_capnp::enemy_stats::Builder<'_> {
         self.set_resist_debuff_phys(bdat.get(hash!("RstDebuffPhy")).into_integer() as u16);
         self.set_resist_debuff_eth(bdat.get(hash!("RstDebuffEth")).into_integer() as u16);
         self.set_resist_smash(bdat.get(hash!("RstSmash")).into_integer() as u16);
+        Ok(())
     }
+}
+
+fn get_enemy_name(row: &TableRow) -> Option<String> {
+    // Enemies either have a MsgName or a NPCName (or neither). MsgName is a pointer
+    // to the `msg_enemy_name` table, while NPCName is the hash ID of a NPC in the
+    // `FLD_NpcList` table. To get the name from there, we read `FLD_NpcResource`,
+    // which finally points to `msg_npc_name`.
+    let name_idx = row.get(hash!("MsgName")).into_integer();
+    if name_idx != 0 {
+        let name = row.tables.msg_enemy_name.get_row(name_idx as usize)?;
+        return Some(TableRow::new(&row.tables, name, name_idx as usize).get_name());
+    }
+
+    let npc_id = row.get(hash!("NPCName")).into_integer();
+    if npc_id == 0 {
+        return None;
+    }
+    let res_idx = row.tables.fld_npc_list.get_row_by_hash(npc_id)?[Label::Hash(0x7F0A3296)]
+        .as_single()?
+        .clone()
+        .into_integer();
+    if res_idx == 0 {
+        return None;
+    }
+
+    let name_id = row.tables.fld_npc_resource.get_row(res_idx as usize)?[hash!("Name")]
+        .as_single()?
+        .clone()
+        .into_integer();
+    if name_id == 0 {
+        return None;
+    }
+
+    row.tables
+        .msg_npc_name
+        .get_row_by_hash(name_id)
+        .map(|name| TableRow::new(&row.tables, name, 0).get_name())
 }

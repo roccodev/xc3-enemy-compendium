@@ -26,6 +26,7 @@ macro_rules! hash {
 }
 
 mod enemy;
+pub(crate) mod error;
 #[allow(dead_code)]
 pub(crate) mod proto;
 mod tables;
@@ -44,11 +45,14 @@ fn main() {
             row_id: idx,
             row: bdats.fld_enemy_data.row(idx),
         };
-        enemies
+        match enemies
             .reborrow()
             .try_get(idx as u32 - 1)
             .unwrap()
-            .from_bdat(&row);
+            .from_bdat(&row)
+        {
+            _ => {}
+        }
     }
 
     //let mut enemy_map = package.init_enemy_map().init_entries(enemy_len);
