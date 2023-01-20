@@ -2,18 +2,28 @@
 
 struct EnemyArt {
     id @0 : UInt32;
-    name @1 : Text;
-    specialEffect @2 : UInt8;
-    buffDebuff @3 : Text;
-    accuracyMod @4 : UInt8;
-    critMod @5 : UInt8;
-    chargeGauge @6 : Bool;
-    fieldSetUp @7 : Text;
-    hitFrames @8 : List(UInt16);
-    reactions @9 : List(UInt16);
-    hitSplit @10 : List(UInt16);
-    dmgMultiplier @11 : UInt32;
-    effects @12 : List(UInt32);
-    stances @13 : List(UInt32);
-    summons @14 : List(UInt32);
+    union {
+        art :group {
+            name @1 : Text;
+        }
+        autoAttack @2 :Void;
+    }
+    specialEffect @3 : UInt8;
+    buffDebuff @4 : Text;
+    accuracyMod @5 : UInt8;
+    critMod @6 : UInt8;
+    chargeGauge @7 : Bool;
+    fieldSetUp @8 : Text;
+    hits @9 : List(HitData);
+    dmgMultiplier @10 : UInt32;
+    effects @11 : List(UInt32);
+    stances @12 : List(UInt32);
+    summons @13 : List(UInt32);
+    comboFlags @14 : UInt8;
+}
+
+struct HitData {
+    frame @0 : UInt16;
+    reaction @1 : UInt16;
+    split @2 : UInt16;
 }

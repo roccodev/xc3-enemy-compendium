@@ -35,10 +35,12 @@ mod tables;
 fn main() {
     let bdats = Tables::load(&std::env::args().nth(1).unwrap()).unwrap();
     let mut builder = capnp::message::Builder::new_default();
-    let package = builder.init_root::<proto::main_capnp::package::Builder>();
+    let mut package = builder.init_root::<proto::main_capnp::package::Builder>();
 
     let enemy_len = bdats.fld_enemy_data.row_count();
-    let mut enemies = package.init_enemies(enemy_len.try_into().unwrap());
+    let mut enemies = package
+        .reborrow()
+        .init_enemies(enemy_len.try_into().unwrap());
     for idx in 0..bdats.fld_enemy_data.row_count() {
         let idx = idx + 1;
         let row = TableRow {
@@ -47,6 +49,25 @@ fn main() {
             row: bdats.fld_enemy_data.row(idx),
         };
         match enemies
+            .reborrow()
+            .try_get(idx as u32 - 1)
+            .unwrap()
+            .from_bdat(&row)
+        {
+            _ => {}
+        }
+    }
+
+    let arts_len = bdats.btl_arts_en.row_count();
+    let mut arts = package.init_arts(arts_len.try_into().unwrap());
+    for idx in 0..bdats.btl_arts_en.row_count() {
+        let idx = idx + 1;
+        let row = TableRow {
+            tables: bdats.clone(),
+            row_id: idx,
+            row: bdats.btl_arts_en.row(idx),
+        };
+        match arts
             .reborrow()
             .try_get(idx as u32 - 1)
             .unwrap()

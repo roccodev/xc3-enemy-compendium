@@ -101,14 +101,15 @@ impl Tables {
 }
 
 impl<'t> TableRow<'t> {
-    pub fn new(tables: &TablesPtr, row: RowRef<'t>, idx: usize) -> Self {
+    pub fn new(tables: &TablesPtr, row: RowRef<'t>) -> Self {
         // TODO get idx from RowRef
         Self {
             tables: tables.clone(),
             row,
-            row_id: idx,
+            row_id: row.id(),
         }
     }
+
     pub fn get(&self, label: Label) -> Value {
         self.row[label].as_single().unwrap().clone()
     }
