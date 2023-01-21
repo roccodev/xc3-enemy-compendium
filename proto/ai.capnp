@@ -9,5 +9,5 @@ struct AiProfile {
     numberOfEnemies @5 : UInt32;
     nearbyEnemy @6 : UInt32;
     fldCond @7 : UInt32;
-    enabledArts @8 : List(UInt8);
+    enabledArts @8 : UInt16;
 }

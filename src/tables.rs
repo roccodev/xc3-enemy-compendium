@@ -105,8 +105,8 @@ impl<'t> TableRow<'t> {
         // TODO get idx from RowRef
         Self {
             tables: tables.clone(),
-            row,
             row_id: row.id(),
+            row,
         }
     }
 

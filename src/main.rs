@@ -25,6 +25,7 @@ macro_rules! hash {
     };
 }
 
+mod ai;
 pub(crate) mod arts;
 pub(crate) mod enemy;
 pub(crate) mod error;
@@ -59,7 +60,7 @@ fn main() {
     }
 
     let arts_len = bdats.btl_arts_en.row_count();
-    let mut arts = package.init_arts(arts_len.try_into().unwrap());
+    let mut arts = package.reborrow().init_arts(arts_len.try_into().unwrap());
     for idx in 0..bdats.btl_arts_en.row_count() {
         let idx = idx + 1;
         let row = TableRow {
@@ -68,6 +69,25 @@ fn main() {
             row: bdats.btl_arts_en.row(idx),
         };
         match arts
+            .reborrow()
+            .try_get(idx as u32 - 1)
+            .unwrap()
+            .from_bdat(&row)
+        {
+            _ => {}
+        }
+    }
+
+    let ai_len = bdats.btl_enemy_ai.row_count();
+    let mut ai_profiles = package.init_ai_profiles(ai_len.try_into().unwrap());
+    for idx in 0..bdats.btl_enemy_ai.row_count() {
+        let idx = idx + 1;
+        let row = TableRow {
+            tables: bdats.clone(),
+            row_id: idx,
+            row: bdats.btl_enemy_ai.row(idx),
+        };
+        match ai_profiles
             .reborrow()
             .try_get(idx as u32 - 1)
             .unwrap()
