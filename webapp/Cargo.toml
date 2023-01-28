@@ -1,0 +1,25 @@
+[package]
+name = "xc3-compendium-webapp"
+version = "0.1.0"
+authors = ["RoccoDev <hey@rocco.dev>"]
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+log = "0.4"
+proto = { path = "../proto" }
+wasm-bindgen = "0.2.58"
+wasm-logger = "0.2"
+wee_alloc = { version = "0.4.4", optional = true }
+yew = { version = "0.20.0", features = ["csr"] }
+
+[dev-dependencies]
+wasm-bindgen-test = "0.3"
+
+[dependencies.web-sys]
+version = "0.3.4"
+features = [
+  'KeyboardEvent',
+]

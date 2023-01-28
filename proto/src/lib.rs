@@ -15,18 +15,8 @@
 // You should have received a copy of the GNU General Public License
 // along with xc3-enemy-compendium.  If not, see <http://www.gnu.org/licenses/>.
 
-fn main() {
-    capnpc::CompilerCommand::new()
-        .src_prefix("proto")
-        .file("proto/ai.capnp")
-        .file("proto/arts.capnp")
-        .file("proto/drops.capnp")
-        .file("proto/effect.capnp")
-        .file("proto/enemy.capnp")
-        .file("proto/map.capnp")
-        .file("proto/main.capnp")
-        .default_parent_module(vec!["proto".into()])
-        .output_path("src/proto")
-        .run()
-        .expect("capnproto compile");
-}
+#[allow(dead_code)]
+mod proto;
+
+pub use capnp;
+pub use proto::*;

@@ -93,6 +93,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "proto"
+version = "0.1.0"
+dependencies = [
+ "capnp",
+ "capnpc",
+]
+
+[[package]]
 name = "quote"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -158,6 +166,5 @@ name = "xc3-enemy-compendium"
 version = "0.1.0"
 dependencies = [
  "bdat",
- "capnp",
- "capnpc",
+ "proto",
 ]

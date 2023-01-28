@@ -3,7 +3,7 @@ use crate::{
     tables::{FromBdat, TableRow},
 };
 
-impl<'t> FromBdat<'t> for crate::proto::ai_capnp::ai_profile::Builder<'_> {
+impl<'t> FromBdat<'t> for proto::ai_capnp::ai_profile::Builder<'_> {
     fn from_bdat(&mut self, bdat: &TableRow) -> Result<()> {
         self.set_min_level(bdat.get(0xa5c654a0.into()).into_integer() as u16);
         self.set_hp_threshold(bdat.get(0x42074031.into()).into_integer());

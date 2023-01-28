@@ -3,7 +3,7 @@ use crate::{
     tables::{BdatName, FromBdat, Tables},
 };
 
-impl<'t> FromBdat<'t> for crate::proto::arts_capnp::enemy_art::Builder<'_> {
+impl<'t> FromBdat<'t> for proto::arts_capnp::enemy_art::Builder<'_> {
     fn from_bdat(&mut self, bdat: &crate::tables::TableRow) -> crate::error::Result<()> {
         self.set_id(bdat.row_id as u32);
 

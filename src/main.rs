@@ -15,8 +15,8 @@
 // You should have received a copy of the GNU General Public License
 // along with xc3-enemy-compendium.  If not, see <http://www.gnu.org/licenses/>.
 
+use proto::capnp;
 use std::fs::File;
-
 use tables::{FromBdat, TableRow, Tables};
 
 macro_rules! hash {
@@ -29,8 +29,6 @@ mod ai;
 pub(crate) mod arts;
 pub(crate) mod enemy;
 pub(crate) mod error;
-#[allow(dead_code)]
-pub(crate) mod proto;
 mod tables;
 
 fn main() {

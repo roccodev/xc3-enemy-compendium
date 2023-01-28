@@ -19,11 +19,12 @@ use bdat::Label;
 
 use crate::{
     error::{Error, Result},
-    proto::enemy_capnp::EnemyType,
     tables::{BdatName, FromBdat, TableRow},
 };
 
-impl<'t> FromBdat<'t> for crate::proto::enemy_capnp::enemy::Builder<'_> {
+use proto::enemy_capnp::EnemyType;
+
+impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
     fn from_bdat(&mut self, bdat: &TableRow) -> Result<()> {
         self.set_fld_id(bdat.row_id.try_into().unwrap());
         let level = bdat.get(hash!("Level")).into_integer().try_into().unwrap();
@@ -123,7 +124,7 @@ impl<'t> FromBdat<'t> for crate::proto::enemy_capnp::enemy::Builder<'_> {
     }
 }
 
-impl<'t> FromBdat<'t> for crate::proto::enemy_capnp::enemy_stats::Builder<'_> {
+impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy_stats::Builder<'_> {
     fn from_bdat(&mut self, bdat: &TableRow) -> Result<()> {
         self.set_hp(bdat.get(hash!("StRevHp")).into_integer());
         self.set_strength(bdat.get(hash!("StRevStr")).into_integer());
