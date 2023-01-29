@@ -12,3 +12,4 @@ capnpc = "0.16"
 
 [features]
 sync_reader = ["capnp/sync_reader"]
+unaligned = ["capnp/unaligned"]

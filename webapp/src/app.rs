@@ -15,17 +15,16 @@
 // You should have received a copy of the GNU General Public License
 // along with xc3-enemy-compendium.  If not, see <http://www.gnu.org/licenses/>.
 
-use yew::prelude::*;
-
 use crate::data::EnemyAccessor;
+use crate::route::Routes;
+use yew::prelude::*;
+use yew_router::prelude::*;
 
 #[function_component]
 pub fn App() -> Html {
-    let enemy = crate::get_data_storage().get_enemy_data(1024).unwrap();
-    let name = enemy.get_name().unwrap();
     html! {
-        <div>
-            {format!("Enemy name: {name}")}
-        </div>
+        <BrowserRouter>
+            <Switch<Routes> render={crate::route::router} />
+        </BrowserRouter>
     }
 }

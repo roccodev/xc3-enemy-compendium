@@ -22,6 +22,7 @@ pub use log::{debug, error, info, trace, warn};
 mod app;
 mod data;
 mod error;
+mod route;
 
 use data::DataStorage;
 use once_cell::sync::OnceCell;
@@ -35,6 +36,7 @@ static DATA_STORAGE: OnceCell<DataStorage> = OnceCell::new();
 
 #[wasm_bindgen]
 pub fn run_app() -> Result<(), JsValue> {
+    std::panic::set_hook(Box::new(console_error_panic_hook::hook));
     wasm_logger::init(wasm_logger::Config::default());
 
     // Load data

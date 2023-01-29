@@ -1,0 +1,27 @@
+use enemy::EnemyPage;
+use yew::prelude::*;
+use yew_router::prelude::*;
+use yew_router::Routable;
+
+mod enemy;
+
+#[derive(Routable, Clone, PartialEq, Debug)]
+pub enum Routes {
+    #[at("/")]
+    Home,
+    #[at("/:id")]
+    Enemy { id: u32 },
+    #[not_found]
+    #[at("/not-found")]
+    NotFound,
+}
+
+pub fn router(routes: Routes) -> Html {
+    match routes {
+        Routes::Home => html! { <h1>{ "Home" }</h1> },
+        Routes::Enemy { id } => html! {
+            <EnemyPage id={id} />
+        },
+        Routes::NotFound => html! { <h1>{ "Not found." }</h1> },
+    }
+}

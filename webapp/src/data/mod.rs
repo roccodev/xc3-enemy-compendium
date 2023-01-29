@@ -16,12 +16,9 @@
 // along with xc3-enemy-compendium.  If not, see <http://www.gnu.org/licenses/>.
 
 use std::borrow::Borrow;
-use std::sync::{Arc, LockResult, Mutex, MutexGuard};
-use std::thread::LocalKey;
 
-use once_cell::sync::OnceCell;
 use proto::capnp;
-use proto::capnp::serialize::{NoAllocSliceSegments, OwnedSegments};
+use proto::capnp::serialize::NoAllocSliceSegments;
 use proto::main_capnp::package;
 
 use crate::error::Result;
