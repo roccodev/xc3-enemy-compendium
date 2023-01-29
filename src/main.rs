@@ -98,6 +98,5 @@ fn main() {
     //let mut enemy_map = package.init_enemy_map().init_entries(enemy_len);
     //enemy_map.try_get(0).unwrap().from_bdat(bdat);
 
-    capnp::serialize_packed::write_message(File::create("/tmp/bdat-test").unwrap(), &builder)
-        .unwrap();
+    capnp::serialize::write_message(File::create("/tmp/bdat-test").unwrap(), &builder).unwrap();
 }
