@@ -1,10 +1,22 @@
-use yew::prelude::*;
+use std::borrow::Cow;
 
 use crate::data::EnemyAccessor;
+use proto::enemy_capnp::enemy;
+use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
 pub struct EnemyPageProps {
     pub id: u32,
+}
+
+#[derive(Properties)]
+struct EnemyProps {
+    enemy: enemy::Reader<'static>,
+}
+
+#[derive(Properties, PartialEq)]
+struct TableListProps {
+    entries: Vec<(AttrValue, AttrValue)>,
 }
 
 #[function_component]
@@ -14,9 +26,249 @@ pub fn EnemyPage(props: &EnemyPageProps) -> Html {
         .unwrap();
     let name = enemy.get_name().unwrap();
     html! {
-        <div>
-            <p>{format!("Enemy: #{} {name}", enemy.get_fld_id())}</p>
-            <p>{format!("Level: {}", enemy.get_default_level())}</p>
+        <>
+        <div class="row mb-3">
+            <div class="col-3">
+                <EnemyOverview enemy={enemy} />
+            </div>
+            <div class="col-8">
+                <EnemyFieldData enemy={enemy} />
+            </div>
         </div>
+        <div class="row">
+            <div class="col-3">
+                <EnemyStats enemy={enemy} />
+            </div>
+            <div class="col-8">
+                <div class="row">
+                    <EnemyAiProfiles enemy={enemy} />
+                </div>
+                <div class="row">
+                    <EnemyItemDrops enemy={enemy} />
+                </div>
+            </div>
+        </div>
+        </>
+    }
+}
+
+#[function_component]
+fn EnemyOverview(props: &EnemyProps) -> Html {
+    let enemy = &props.enemy;
+    html! {
+        <div class="card w-100 h-100 mb-3">
+            <div class="card-body">
+                <h5 class="card-title text-center">
+                    <span class="text-muted"><small>{"Lv. "}</small>{enemy.get_default_level()}</span>
+                    {" "}{&enemy.get_name().unwrap()}
+                </h5>
+                <p class="card-text text-center">{enemy.get_type().unwrap()}</p>
+                <p class="card-text text-center">{"-Enemy Traits badges-" /* combo availability, FlgNoDead, FlgNoTarget, LowerLimitHP */}</p>
+            </div>
+        </div>
+    }
+}
+
+#[function_component]
+fn EnemyStats(props: &EnemyProps) -> Html {
+    let enemy = &props.enemy;
+    let stats_accessor = enemy.get_stats().unwrap();
+    let level_state = use_state(|| enemy.get_default_level());
+    let level = *level_state;
+    let stats = [
+        ("Max HP", 0),
+        ("Strength", 0),
+        ("Healing Power", 0),
+        ("Dexterity", 0),
+        ("Agility", 0),
+        ("Phys. Defense", stats_accessor.get_phys_def()),
+        ("Ether Defense", stats_accessor.get_eth_def()),
+    ];
+    let rates = [
+        ("Critical Rate", stats_accessor.get_crit_rate()),
+        ("Block Rate (Front)", stats_accessor.get_block_rate_f()),
+        ("Block Rate (Side)", stats_accessor.get_block_rate_l()),
+        ("Block Rate (Back)", stats_accessor.get_block_rate_b()),
+    ];
+    let resists = [
+        ("Break", stats_accessor.get_resist_break()),
+        ("Smash", stats_accessor.get_resist_smash()),
+        ("Knockback", stats_accessor.get_resist_knock()),
+        ("Blowdown", stats_accessor.get_resist_blow()),
+        ("Phys. Debuffs", stats_accessor.get_resist_debuff_phys()),
+        ("Ether Debuffs", stats_accessor.get_resist_debuff_eth()),
+    ];
+    // TODO: effects, rage stance, etc.
+
+    let stats = stats
+        .into_iter()
+        .map(|(k, v)| (k, v.to_string()))
+        .chain(rates.into_iter().map(|(k, v)| (k, format!("{v}%"))))
+        .map(|(k, v)| (k.into(), v.into()))
+        .collect::<Vec<_>>();
+
+    let resists = resists
+        .into_iter()
+        .map(|(k, v)| {
+            (
+                k,
+                if v > 255 {
+                    Cow::Borrowed("Immune")
+                } else {
+                    Cow::Owned(format!("{v}%"))
+                },
+            )
+        })
+        .map(|(k, v)| (k.into(), v.into()))
+        .collect::<Vec<_>>();
+
+    html! {
+        <>
+        <div class="card w-100 mb-3">
+            <div class="card-body">
+                <div class="card-title text-center">
+                    <h5>{"Stats"}</h5>
+                    <select class="form-select" aria-label="Default select example">
+                        {std::iter::once(enemy.get_default_level()).chain(enemy.get_extra_levels().unwrap().iter()).map(|lv| html! {
+                            <option value={lv.to_string()} selected={level == lv}>{format!("Lv. {lv}")}</option>
+                        }).collect::<Html>()}
+                    </select>
+                </div>
+                <TableListGroup entries={stats} />
+            </div>
+        </div>
+        <div class="card w-100 mb-3">
+            <div class="card-body">
+                <h5 class="card-title text-center">{"Resistances"}</h5>
+                <TableListGroup entries={resists} />
+            </div>
+        </div>
+        <div class="card w-100 mb-3">
+            <div class="card-body">
+                <h5 class="card-title text-center">{"Passive Effects"}</h5>
+            </div>
+        </div>
+        </>
+    }
+}
+
+#[function_component]
+fn EnemyAiProfiles(props: &EnemyProps) -> Html {
+    html! {
+        <div class="card w-100 mb-3">
+            <div class="card-body">
+                <h5 class="card-title text-center">{"AI Profiles/Available arts"}</h5>
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{"Min. Level"}</th>
+                            <th scope="col">{"Max. HP"}</th>
+                            <th scope="col">{"Enraged"}</th>
+                            <th scope="col">{"Nearby Enemy"}</th>
+                            <th scope="col">{"Max. Enemy Count"}</th>
+                            <th scope="col">{"Art Used"}</th>
+                            <th scope="col">{"Arts"}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}
+
+#[function_component]
+fn EnemyFieldData(props: &EnemyProps) -> Html {
+    // Location, XP/Gold drops,
+    let location = vec![
+        ("Region".into(), "N/A".into()),
+        ("Location".into(), "N/A".into()),
+    ];
+    let drops = [
+        (AttrValue::from("EXP"), AttrValue::from(0.to_string())),
+        ("Gold".into(), 0.to_string().into()),
+        ("CP".into(), 0.to_string().into()),
+        ("SP".into(), 0.to_string().into()),
+    ];
+    html! {
+        <div class="row">
+            <div class="col">
+                <div class="card">
+                    <div class="card-header">
+                        {"Location"}
+                    </div>
+                    <TableListGroup entries={location} />
+                </div>
+            </div>
+            <div class="col">
+                <div class="card">
+                    <div class="card-header">
+                        {"Drops"}
+                    </div>
+                    <TableListGroup entries={drops.iter().take(2).cloned().collect::<Vec<_>>()} />
+                </div>
+            </div>
+            <div class="col">
+                <div class="card">
+                    <div class="card-header">
+                        {"Drops"}
+                    </div>
+                    <TableListGroup entries={drops.iter().skip(2).cloned().collect::<Vec<_>>()} />
+                </div>
+            </div>
+        </div>
+    }
+}
+
+#[function_component]
+fn EnemyItemDrops(props: &EnemyProps) -> Html {
+    html! {
+        <div class="card w-100 mb-3">
+            <div class="card-body">
+                <h5 class="card-title text-center">{"Item drops"}</h5>
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{"Item"}</th>
+                            <th scope="col">{"Rarity"}</th>
+                            <th scope="col">{"Chance"}</th>
+                            <th scope="col">{"Always First Victory"}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}
+
+#[function_component]
+fn TableListGroup(props: &TableListProps) -> Html {
+    let entries = props
+        .entries
+        .iter()
+        .map(|(name, value)| {
+            html! {
+                <li class="list-group-item" key={&**name}>
+                    <div class="d-flex w-100 justify-content-between">
+                        <span class="text-muted">{name}</span>
+                        <span>{value}</span>
+                    </div>
+                </li>
+            }
+        })
+        .collect::<Html>();
+    html! {
+        <ul class="list-group list-group-flush">
+            {entries}
+        </ul>
+    }
+}
+
+impl PartialEq for EnemyProps {
+    fn eq(&self, other: &Self) -> bool {
+        self.enemy.get_fld_id() == other.enemy.get_fld_id()
     }
 }

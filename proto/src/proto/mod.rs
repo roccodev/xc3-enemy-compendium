@@ -15,6 +15,8 @@
 // You should have received a copy of the GNU General Public License
 // along with xc3-enemy-compendium.  If not, see <http://www.gnu.org/licenses/>.
 
+use std::fmt::Display;
+
 pub mod ai_capnp;
 pub mod arts_capnp;
 pub mod drops_capnp;
@@ -22,3 +24,13 @@ pub mod effect_capnp;
 pub mod enemy_capnp;
 pub mod main_capnp;
 pub mod map_capnp;
+
+impl Display for enemy_capnp::EnemyType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Normal => write!(f, "Normal Enemy"),
+            Self::Unique => write!(f, "Unique Monster"),
+            Self::Boss => write!(f, "Boss Enemy"),
+        }
+    }
+}
