@@ -1,7 +1,8 @@
-use std::borrow::Cow;
-
-use crate::data::EnemyAccessor;
+use crate::data::{enemy::StatsAccessor, EnemyAccessor};
 use proto::enemy_capnp::enemy;
+use std::borrow::Cow;
+use wasm_bindgen::JsCast;
+use web_sys::{EventTarget, HtmlSelectElement};
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
@@ -24,7 +25,6 @@ pub fn EnemyPage(props: &EnemyPageProps) -> Html {
     let enemy = crate::get_data_storage()
         .get_enemy_data(props.id - 1)
         .unwrap();
-    let name = enemy.get_name().unwrap();
     html! {
         <>
         <div class="row mb-3">
@@ -74,13 +74,28 @@ fn EnemyStats(props: &EnemyProps) -> Html {
     let enemy = &props.enemy;
     let stats_accessor = enemy.get_stats().unwrap();
     let level_state = use_state(|| enemy.get_default_level());
+
+    let level_callback = {
+        let level = level_state.clone();
+        Callback::from(move |e: Event| {
+            let target: Option<EventTarget> = e.target();
+            let select = target.and_then(|t| t.dyn_into::<HtmlSelectElement>().ok());
+
+            if let Some(select) = select {
+                log::info!("Level changed");
+                level.set(select.value().parse::<u16>().unwrap());
+            }
+        })
+    };
+
     let level = *level_state;
+    let level_stats = enemy.calc_stats(crate::get_data_storage(), level as u32);
     let stats = [
-        ("Max HP", 0),
-        ("Strength", 0),
-        ("Healing Power", 0),
-        ("Dexterity", 0),
-        ("Agility", 0),
+        ("Max HP", level_stats.max_hp),
+        ("Strength", level_stats.strength),
+        ("Healing Power", level_stats.heal_pow),
+        ("Dexterity", level_stats.dexterity),
+        ("Agility", level_stats.agility),
         ("Phys. Defense", stats_accessor.get_phys_def()),
         ("Ether Defense", stats_accessor.get_eth_def()),
     ];
@@ -128,7 +143,7 @@ fn EnemyStats(props: &EnemyProps) -> Html {
             <div class="card-body">
                 <div class="card-title text-center">
                     <h5>{"Stats"}</h5>
-                    <select class="form-select" aria-label="Default select example">
+                    <select class="form-select" aria-label="Default select example" onchange={level_callback}>
                         {std::iter::once(enemy.get_default_level()).chain(enemy.get_extra_levels().unwrap().iter()).map(|lv| html! {
                             <option value={lv.to_string()} selected={level == lv}>{format!("Lv. {lv}")}</option>
                         }).collect::<Html>()}
@@ -180,16 +195,20 @@ fn EnemyAiProfiles(props: &EnemyProps) -> Html {
 
 #[function_component]
 fn EnemyFieldData(props: &EnemyProps) -> Html {
+    let drops = props.enemy.get_drop_table().unwrap();
     // Location, XP/Gold drops,
     let location = vec![
         ("Region".into(), "N/A".into()),
         ("Location".into(), "N/A".into()),
     ];
     let drops = [
-        (AttrValue::from("EXP"), AttrValue::from(0.to_string())),
-        ("Gold".into(), 0.to_string().into()),
-        ("CP".into(), 0.to_string().into()),
-        ("SP".into(), 0.to_string().into()),
+        (
+            AttrValue::from("EXP"),
+            AttrValue::from(drops.get_exp().to_string()),
+        ),
+        ("Gold".into(), drops.get_gold().to_string().into()),
+        ("CP".into(), drops.get_cp().to_string().into()),
+        ("SP".into(), drops.get_sp().to_string().into()),
     ];
     html! {
         <div class="row">

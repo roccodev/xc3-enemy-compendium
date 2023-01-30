@@ -14,6 +14,7 @@ struct Package {
     effects @3 : List(Effects.Effect);
     effectInstances @4 : List(Effects.EffectInstance);
     stances @5 : List(Effects.Stance);
+    levelBaseStats @8 : List(Enemies.EnemyBaseStats);
 
     enemyMap @6 : IndexMap(Text);
     artsMap @7 : IndexMap(Text);

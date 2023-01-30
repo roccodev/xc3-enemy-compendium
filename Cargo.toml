@@ -8,3 +8,4 @@ license = "gpl-3.0"
 [dependencies]
 bdat = { git = "https://github.com/RoccoDev/bdat-rs" }
 proto = { path = "./proto" }
+paste = "1.0"

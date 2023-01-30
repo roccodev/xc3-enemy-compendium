@@ -34,12 +34,15 @@ pub struct Tables {
     pub btl_arts_en: RawTable,
     pub btl_stance: RawTable,
     pub btl_enemy_ai: RawTable,
+    pub btl_en_param_table: RawTable,
 
     pub msg_enemy_name: RawTable,
     pub msg_npc_name: RawTable,
     pub msg_btl_arts_name: RawTable,
     pub msg_btl_arts_en_name: RawTable,
     pub msg_btl_skill_name: RawTable,
+
+    pub sp_unique_levelups: HashMap<u32, Vec<u16>>,
 }
 
 pub struct TableRow<'t> {
@@ -72,9 +75,36 @@ impl Tables {
         tables.append(&mut names.get_tables()?);
         tables.append(&mut btl_names.get_tables()?);
 
-        let mut map: HashMap<Label, RawTable> = tables
+        let map: HashMap<Label, RawTable> = tables
             .into_iter()
             .map(|t| (t.name().unwrap().clone(), t))
+            .collect();
+
+        let sp_unique = &map[&hash!("BTL_SpUnique")];
+        let sp_unique_levelups = (1..=sp_unique.row_count())
+            .map(|row| {
+                let row = sp_unique.row(row);
+                let enemy_id = row
+                    .get(hash!("SpUniqueEnemy"))
+                    .unwrap()
+                    .as_single()
+                    .unwrap()
+                    .clone()
+                    .into_integer();
+                (
+                    enemy_id,
+                    (1..=10)
+                        .map(|i| {
+                            row.get(hash!(&format!("AddLv{i:02}")))
+                                .unwrap()
+                                .as_single()
+                                .unwrap()
+                                .clone()
+                                .into_integer() as u16
+                        })
+                        .collect(),
+                )
+            })
             .collect();
 
         let tables = Tables {
@@ -89,11 +119,14 @@ impl Tables {
             btl_skill_pc: map[&hash!("BTL_Skill_PC")].clone(),
             btl_stance: map[&hash!("BTL_Stance")].clone(),
             btl_enemy_ai: map[&hash!("BTL_EnemyAi")].clone(),
+            btl_en_param_table: map[&hash!("BTL_EnParamTable")].clone(),
             msg_enemy_name: map[&hash!("msg_enemy_name")].clone(),
             msg_npc_name: map[&hash!("msg_npc_name")].clone(),
             msg_btl_arts_name: map[&hash!("msg_btl_arts_name")].clone(),
             msg_btl_arts_en_name: map[&hash!("msg_btl_arts_en_name")].clone(),
             msg_btl_skill_name: map[&hash!("msg_btl_skill_name")].clone(),
+
+            sp_unique_levelups,
         };
 
         Ok(Rc::new(tables))

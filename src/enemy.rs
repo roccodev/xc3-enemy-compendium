@@ -35,21 +35,28 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
         self.set_type(
             EnemyType::try_from(bdat.get(hash!("CatMain")).into_integer() as u16).unwrap(),
         );
+
         let lev_plus: u16 = bdat
             .get(hash!("LevPlus"))
             .into_integer()
             .try_into()
             .unwrap();
-        if lev_plus > 0 {
+        let mut extra_levels = bdat
+            .tables
+            .sp_unique_levelups
+            .get(&(bdat.row_id as u32))
+            .iter()
+            .flat_map(|v| v.into_iter().copied())
+            .chain((1..=lev_plus).into_iter())
+            .map(|diff| level + diff)
+            .collect::<Vec<_>>();
+        if !extra_levels.is_empty() {
+            extra_levels.sort();
             self.reborrow()
-                .init_extra_levels(lev_plus as u32)
+                .init_extra_levels(extra_levels.len() as u32)
                 .as_slice()
                 .unwrap()
-                .copy_from_slice(
-                    &(level + 1..=level + lev_plus)
-                        .into_iter()
-                        .collect::<Vec<_>>(),
-                );
+                .copy_from_slice(&extra_levels);
         }
 
         self.set_name(get_enemy_name(bdat).ok_or(Error::NoNameFound)?);
@@ -144,6 +151,17 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy_stats::Builder<'_> {
         self.set_resist_debuff_phys(bdat.get(hash!("RstDebuffPhy")).into_integer() as u16);
         self.set_resist_debuff_eth(bdat.get(hash!("RstDebuffEth")).into_integer() as u16);
         self.set_resist_smash(bdat.get(hash!("RstSmash")).into_integer() as u16);
+        Ok(())
+    }
+}
+
+impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy_base_stats::Builder<'_> {
+    fn from_bdat(&mut self, bdat: &TableRow) -> Result<()> {
+        self.set_base_hp_max(bdat.get(hash!("HpMaxBase")).into_integer());
+        self.set_base_strength(bdat.get(hash!("StrengthBase")).into_integer());
+        self.set_base_heal_pow(bdat.get(hash!("PowHealBase")).into_integer());
+        self.set_base_dex(bdat.get(hash!("DexBase")).into_integer());
+        self.set_base_agi(bdat.get(hash!("AgilityBase")).into_integer());
         Ok(())
     }
 }

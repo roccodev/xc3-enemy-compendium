@@ -63,6 +63,14 @@ struct EnemyStats {
     resistSmash @17 : UInt16;
 }
 
+struct EnemyBaseStats {
+    baseHpMax @0 : UInt32;
+    baseStrength @1 : UInt32;
+    baseHealPow @2 : UInt32;
+    baseDex @3 : UInt32;
+    baseAgi @4 : UInt32;
+}
+
 enum EnemyType {
     normal @0;
     boss @1;

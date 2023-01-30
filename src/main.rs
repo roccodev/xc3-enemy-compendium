@@ -31,69 +31,42 @@ pub(crate) mod enemy;
 pub(crate) mod error;
 mod tables;
 
+macro_rules! convert_table {
+    ($package:expr, $tables:expr, $table_name:tt, $proto_name:tt) => {
+        let len = $tables.$table_name.row_count();
+        paste::paste! {
+        let mut cells = $package
+            .reborrow()
+            .[<init_ $proto_name>](len.try_into().unwrap());
+        }
+        for idx in 0..$tables.$table_name.row_count() {
+            let idx = idx + 1;
+            let row = TableRow {
+                tables: $tables.clone(),
+                row_id: idx,
+                row: $tables.$table_name.row(idx),
+            };
+            match cells
+                .reborrow()
+                .try_get(idx as u32 - 1)
+                .unwrap()
+                .from_bdat(&row)
+            {
+                _ => {}
+            }
+        }
+    };
+}
+
 fn main() {
     let bdats = Tables::load(&std::env::args().nth(1).unwrap()).unwrap();
     let mut builder = capnp::message::Builder::new_default();
     let mut package = builder.init_root::<proto::main_capnp::package::Builder>();
 
-    let enemy_len = bdats.fld_enemy_data.row_count();
-    let mut enemies = package
-        .reborrow()
-        .init_enemies(enemy_len.try_into().unwrap());
-    for idx in 0..bdats.fld_enemy_data.row_count() {
-        let idx = idx + 1;
-        let row = TableRow {
-            tables: bdats.clone(),
-            row_id: idx,
-            row: bdats.fld_enemy_data.row(idx),
-        };
-        match enemies
-            .reborrow()
-            .try_get(idx as u32 - 1)
-            .unwrap()
-            .from_bdat(&row)
-        {
-            _ => {}
-        }
-    }
-
-    let arts_len = bdats.btl_arts_en.row_count();
-    let mut arts = package.reborrow().init_arts(arts_len.try_into().unwrap());
-    for idx in 0..bdats.btl_arts_en.row_count() {
-        let idx = idx + 1;
-        let row = TableRow {
-            tables: bdats.clone(),
-            row_id: idx,
-            row: bdats.btl_arts_en.row(idx),
-        };
-        match arts
-            .reborrow()
-            .try_get(idx as u32 - 1)
-            .unwrap()
-            .from_bdat(&row)
-        {
-            _ => {}
-        }
-    }
-
-    let ai_len = bdats.btl_enemy_ai.row_count();
-    let mut ai_profiles = package.init_ai_profiles(ai_len.try_into().unwrap());
-    for idx in 0..bdats.btl_enemy_ai.row_count() {
-        let idx = idx + 1;
-        let row = TableRow {
-            tables: bdats.clone(),
-            row_id: idx,
-            row: bdats.btl_enemy_ai.row(idx),
-        };
-        match ai_profiles
-            .reborrow()
-            .try_get(idx as u32 - 1)
-            .unwrap()
-            .from_bdat(&row)
-        {
-            _ => {}
-        }
-    }
+    convert_table!(package, bdats, fld_enemy_data, enemies);
+    convert_table!(package, bdats, btl_arts_en, arts);
+    convert_table!(package, bdats, btl_enemy_ai, ai_profiles);
+    convert_table!(package, bdats, btl_en_param_table, level_base_stats);
 
     //let mut enemy_map = package.init_enemy_map().init_entries(enemy_len);
     //enemy_map.try_get(0).unwrap().from_bdat(bdat);

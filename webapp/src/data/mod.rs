@@ -23,7 +23,7 @@ use proto::main_capnp::package;
 
 use crate::error::Result;
 
-mod enemy;
+pub mod enemy;
 
 type PackageReader<'b> = capnp::message::TypedReader<NoAllocSliceSegments<'b>, package::Owned>;
 
