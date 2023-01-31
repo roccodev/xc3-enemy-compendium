@@ -15,14 +15,16 @@
 // You should have received a copy of the GNU General Public License
 // along with xc3-enemy-compendium.  If not, see <http://www.gnu.org/licenses/>.
 
-use std::borrow::Borrow;
+use std::borrow::{Borrow, Cow};
 
 use proto::capnp;
 use proto::capnp::serialize::NoAllocSliceSegments;
 use proto::main_capnp::package;
+use yew::{html, Html};
 
 use crate::error::Result;
 
+mod arts;
 pub mod enemy;
 
 type PackageReader<'b> = capnp::message::TypedReader<NoAllocSliceSegments<'b>, package::Owned>;
@@ -31,16 +33,29 @@ pub struct DataStorage<'b> {
     reader: PackageReader<'b>,
 }
 
+#[derive(Clone)]
+pub struct RefLink<'b> {
+    pub name: Cow<'b, str>,
+    pub id: u32,
+}
+
+#[derive(Clone)]
+pub struct ArtLink<'b>(pub RefLink<'b>);
+#[derive(Clone)]
+pub struct EnemyLink<'b>(pub RefLink<'b>);
+
 pub trait EnemyAccessor<'b> {
     type Data;
 
     fn get_enemy_data(&'b self, id: u32) -> Result<Self::Data>;
+    fn get_enemy_link(&'b self, id: u32) -> EnemyLink<'b>;
 }
 
-pub trait ArtAccessor {
+pub trait ArtAccessor<'b> {
     type Data;
 
-    fn get_art_data(&self, id: u32) -> Result<Self::Data>;
+    fn get_art_data(&'b self, id: u32) -> Result<Self::Data>;
+    fn get_art_link(&'b self, id: u32) -> ArtLink<'b>;
 }
 
 impl<'b> DataStorage<'b> {
@@ -56,5 +71,21 @@ impl<'b> DataStorage<'b> {
 
     pub fn get(&'b self) -> package::Reader<'b> {
         self.reader.get().unwrap()
+    }
+}
+
+impl<'b> From<ArtLink<'b>> for Html {
+    fn from(value: ArtLink<'b>) -> Self {
+        html! {
+            <a href="#">{value.0.name}</a>
+        }
+    }
+}
+
+impl<'b> From<EnemyLink<'b>> for Html {
+    fn from(value: EnemyLink<'b>) -> Self {
+        html! {
+            <a href={format!("/{}", value.0.id)}>{value.0.name}</a>
+        }
     }
 }

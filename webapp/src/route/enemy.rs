@@ -1,4 +1,7 @@
-use crate::data::{enemy::StatsAccessor, EnemyAccessor};
+use crate::data::{
+    enemy::{ArtsProfileAccessor, StatsAccessor},
+    EnemyAccessor,
+};
 use proto::enemy_capnp::enemy;
 use std::borrow::Cow;
 use wasm_bindgen::JsCast;
@@ -22,9 +25,7 @@ struct TableListProps {
 
 #[function_component]
 pub fn EnemyPage(props: &EnemyPageProps) -> Html {
-    let enemy = crate::get_data_storage()
-        .get_enemy_data(props.id - 1)
-        .unwrap();
+    let enemy = crate::get_data_storage().get_enemy_data(props.id).unwrap();
     html! {
         <>
         <div class="row mb-3">
@@ -169,11 +170,12 @@ fn EnemyStats(props: &EnemyProps) -> Html {
 
 #[function_component]
 fn EnemyAiProfiles(props: &EnemyProps) -> Html {
+    let ai_profiles = props.enemy.get_art_profiles();
     html! {
         <div class="card w-100 mb-3">
             <div class="card-body">
                 <h5 class="card-title text-center">{"AI Profiles/Available arts"}</h5>
-                <table class="table">
+                <table class="table table-sm table-striped h-50">
                     <thead>
                         <tr>
                             <th scope="col">{"Min. Level"}</th>
@@ -186,6 +188,17 @@ fn EnemyAiProfiles(props: &EnemyProps) -> Html {
                         </tr>
                     </thead>
                     <tbody>
+                        {ai_profiles.into_iter().map(|profile| html! {
+                            <tr>
+                                <td>{if profile.min_level == 0 { Cow::Borrowed("--") } else { Cow::Owned(profile.min_level.to_string()) }}</td>
+                                <td>{if profile.max_hp == 0 { Cow::Borrowed("--") } else { Cow::Owned(format!("{}%", profile.max_hp)) }}</td>
+                                <td>{if profile.enraged { "Yes" } else { "--" }}</td>
+                                <td>{match profile.nearby_enemy { Some(enemy) => enemy.into(), None => html! {<>{"--"}</>} }}</td>
+                                <td>{if profile.enemy_count == 0 { Cow::Borrowed("--") } else { Cow::Owned(profile.enemy_count.to_string()) }}</td>
+                                <td>{match profile.used_art { Some(art) => art.into(), None => html! {<>{"--"}</>} }}</td>
+                                <td>{profile.arts.into_iter().collect::<Html>()}</td>
+                            </tr>
+                        }).collect::<Html>()}
                     </tbody>
                 </table>
             </div>
