@@ -1,0 +1,203 @@
+use bdat::{Label, RawTable, RowRef};
+use proto::drops_capnp::{self, ItemType, Rarity};
+
+use crate::tables::{BdatInt, BdatName, TableRow, TablesPtr};
+
+struct ItemDrop<'a> {
+    rate: f32,
+    lucky_rate: f32,
+    item: &'a str,
+    rarity: Rarity,
+    item_type: ItemType,
+}
+
+pub fn write_drop_tables(
+    mut builder: drops_capnp::enemy_drop_tables::Builder<'_>,
+    enemy_row: &TableRow,
+    levels: &[u16],
+    family: u32,
+) {
+    let drop_params = enemy_row
+        .tables
+        .enemy_drop_params
+        .get_row(enemy_row.get(Label::Hash(0xC6717CFE)).into_integer() as usize)
+        .unwrap();
+    let no_reward = drop_params.get_int(hash!("FlagNoReward")) == 1;
+    builder.set_no_reward(no_reward);
+
+    let mut normal_rate = builder.reborrow().init_normal_rate();
+    normal_rate.set_rate(drop_params.get_int(hash!("NormalDropProb")) as f32 / 10.0);
+    normal_rate.set_qty_min(
+        drop_params
+            .get_int(hash!("NormalDropNumMin"))
+            .try_into()
+            .unwrap(),
+    );
+    normal_rate.set_qty_max(
+        drop_params
+            .get_int(hash!("NormalDropNumMax"))
+            .try_into()
+            .unwrap(),
+    );
+    let mut material_rate = builder.reborrow().init_material_rate();
+    material_rate.set_rate(drop_params.get_int(hash!("MaterialDropProb")) as f32 / 10.0);
+    material_rate.set_qty_min(
+        drop_params
+            .get_int(hash!("MaterialDropNumMin"))
+            .try_into()
+            .unwrap(),
+    );
+    material_rate.set_qty_max(
+        drop_params
+            .get_int(hash!("MaterialDropNumMax"))
+            .try_into()
+            .unwrap(),
+    );
+
+    let mut tables = builder.reborrow().init_tables(levels.len() as u32);
+
+    for (i, &level) in levels.iter().enumerate() {
+        let mut entry = tables.reborrow().get(i as u32);
+        entry.set_level(level);
+        write_level_table(
+            entry.init_table(),
+            &enemy_row.tables,
+            enemy_row,
+            &drop_params,
+            no_reward,
+            level,
+            family,
+        )
+    }
+}
+
+fn write_level_table(
+    mut builder: drops_capnp::drop_table::Builder<'_>,
+    bdat: &TablesPtr,
+    fld_enemy_data: &TableRow,
+    drop_params: &RowRef,
+    no_reward: bool,
+    level: u16,
+    family: u32,
+) {
+    let level_base = bdat.btl_grow.get_row(level as usize).unwrap();
+
+    let exp_mod = drop_params.get_int(hash!("RevExpLevel")) as f32 / 100.0;
+    let cp_mod = drop_params.get_int(hash!("RevExpTalent")) as f32 / 100.0;
+    let gold_mod = drop_params.get_int(hash!("RevGold")) as f32 / 100.0;
+
+    let enemy_exp_rate = fld_enemy_data.get(hash!("ExpRate")).into_integer() as f32 / 100.0;
+    let enemy_gold_rate = fld_enemy_data.get(hash!("GoldRate")).into_integer() as f32 / 100.0;
+
+    builder
+        .set_exp((level_base.get_int(hash!("EnemyExp")) as f32 * exp_mod * enemy_exp_rate) as u32);
+    // ExpRate also affects CP
+    builder.set_cp(
+        (level_base.get_int(hash!("EnemyTalentExp")) as f32 * cp_mod * enemy_exp_rate) as u32,
+    );
+    builder.set_gold(
+        (level_base.get_int(hash!("EnemyGold")) as f32 * gold_mod * enemy_gold_rate) as u32,
+    );
+    builder.set_sp(drop_params.get_int(hash!("SP")));
+
+    if no_reward {
+        return;
+    }
+
+    let level = level as u32;
+    let (mut normal_drops, normal_rate, normal_lucky_rate) = parse_items(
+        &bdat.btl_enemy_drop_normal,
+        &bdat.itm_accessory,
+        &bdat.msg_item_accessory,
+        ItemType::Accessory,
+        None,
+        level,
+    );
+    for item in &mut normal_drops {
+        item.rate = item.rate / normal_rate * 100.0;
+        item.lucky_rate = item.lucky_rate / normal_lucky_rate * 100.0;
+    }
+    let (mut material_drops, material_rate, material_lucky_rate) = parse_items(
+        &bdat.btl_enemy_drop_material,
+        &bdat.itm_collection,
+        &bdat.msg_item_collection,
+        ItemType::Material,
+        Some(family),
+        level,
+    );
+    for item in &mut material_drops {
+        item.rate = item.rate / material_rate * 100.0;
+        item.lucky_rate = item.lucky_rate / material_lucky_rate * 100.0;
+    }
+
+    let appoint_id = drop_params.get_int(Label::Hash(0x791E2B72));
+    if appoint_id != 0 {
+        // Get appoint drop tables
+    }
+
+    let mut drops_writer =
+        builder.init_item_drops(material_drops.len() as u32 + normal_drops.len() as u32);
+    for (i, drop) in normal_drops
+        .into_iter()
+        .chain(material_drops.into_iter())
+        .enumerate()
+    {
+        let mut builder = drops_writer.reborrow().get(i as u32);
+        builder.set_item(&drop.item);
+        builder.set_rate(drop.rate);
+        builder.set_lucky_rate(drop.lucky_rate);
+        builder.set_rarity(drop.rarity);
+        builder.set_type(drop.item_type);
+    }
+}
+
+fn parse_items<'a>(
+    drop_table: &RawTable,
+    item_table: &RawTable,
+    msg_table: &'a RawTable,
+    item_type: ItemType,
+    family: Option<u32>,
+    level: u32,
+) -> (Vec<ItemDrop<'a>>, f32, f32) {
+    let mut total_rate = 0.0;
+    let mut total_lucky_rate = 0.0;
+    let mut drops = vec![];
+    for idx in 1..=drop_table.row_count() {
+        let row = drop_table.row(idx);
+        if level >= row.get_int(hash!("LvMin")) && level <= row.get_int(hash!("LvMax")) {
+            if let Some(family) = family {
+                if family != row.get_int(hash!("EnFamily")) {
+                    continue;
+                }
+            }
+            let rate = row.get_int(hash!("Param")) as f32;
+            if rate == 0.0 {
+                continue;
+            }
+            let lucky_rate = if row.get_int(Label::Hash(0x36D6C799)) == 0 {
+                0.0
+            } else {
+                rate
+            };
+
+            let item_row = item_table.row(row.get_int(hash!("ItemID")) as usize);
+            let name_idx = item_row.get_int(hash!("Name"));
+            let item_name = match msg_table.row(name_idx as usize).get_name() {
+                Some(name) => name,
+                _ => continue,
+            };
+            let rarity = Rarity::try_from(item_row.get_int(hash!("Rarity")) as u16).unwrap();
+
+            total_rate += rate;
+            total_lucky_rate += lucky_rate;
+            drops.push(ItemDrop {
+                rate,
+                lucky_rate,
+                item: item_name,
+                rarity,
+                item_type,
+            })
+        }
+    }
+    (drops, total_rate, total_lucky_rate)
+}

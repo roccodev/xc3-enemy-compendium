@@ -35,12 +35,22 @@ pub struct Tables {
     pub btl_stance: RawTable,
     pub btl_enemy_ai: RawTable,
     pub btl_en_param_table: RawTable,
+    pub btl_grow: RawTable,
+    pub btl_enemy_drop_normal: RawTable,
+    pub btl_enemy_drop_material: RawTable,
+    pub btl_enemy_drop_appoint: RawTable,
+    pub enemy_drop_params: RawTable,
+
+    pub itm_accessory: RawTable,
+    pub itm_collection: RawTable,
 
     pub msg_enemy_name: RawTable,
     pub msg_npc_name: RawTable,
     pub msg_btl_arts_name: RawTable,
     pub msg_btl_arts_en_name: RawTable,
     pub msg_btl_skill_name: RawTable,
+    pub msg_item_accessory: RawTable,
+    pub msg_item_collection: RawTable,
 
     pub sp_unique_levelups: HashMap<u32, Vec<u16>>,
 }
@@ -59,12 +69,17 @@ pub trait BdatName<'t> {
     fn get_name(&self) -> Option<&'t str>;
 }
 
+pub trait BdatInt {
+    fn get_int(&self, label: Label) -> u32;
+}
+
 impl Tables {
     pub fn load<P: AsRef<Path>>(base_dir: P) -> bdat::error::Result<Rc<Self>> {
         let base_dir = base_dir.as_ref();
         // TODO buffered, also declare file list as static and get tables at the end
         let mut btl = SwitchBdatFile::new_read(File::open(base_dir.join("btl.bdat"))?)?;
         let mut fld = SwitchBdatFile::new_read(File::open(base_dir.join("fld.bdat"))?)?;
+        let mut sys = SwitchBdatFile::new_read(File::open(base_dir.join("sys.bdat"))?)?;
         let mut names =
             SwitchBdatFile::new_read(File::open(base_dir.join("gb/game/system.bdat"))?)?;
         let mut btl_names =
@@ -72,6 +87,7 @@ impl Tables {
 
         let mut tables = btl.get_tables()?;
         tables.append(&mut fld.get_tables()?);
+        tables.append(&mut sys.get_tables()?);
         tables.append(&mut names.get_tables()?);
         tables.append(&mut btl_names.get_tables()?);
 
@@ -120,11 +136,22 @@ impl Tables {
             btl_stance: map[&hash!("BTL_Stance")].clone(),
             btl_enemy_ai: map[&hash!("BTL_EnemyAi")].clone(),
             btl_en_param_table: map[&hash!("BTL_EnParamTable")].clone(),
+            btl_grow: map[&hash!("BTL_Grow")].clone(),
+            btl_enemy_drop_normal: map[&hash!("BTL_EnemyDrop_Normal")].clone(),
+            btl_enemy_drop_material: map[&hash!("BTL_EnemyDrop_Material")].clone(),
+            btl_enemy_drop_appoint: map[&hash!("BTL_EnemyDrop_Appoint")].clone(),
+            enemy_drop_params: map[&Label::Hash(0x152F4D70)].clone(),
+
+            itm_accessory: map[&hash!("ITM_Accessory")].clone(),
+            itm_collection: map[&hash!("ITM_Collection")].clone(),
+
             msg_enemy_name: map[&hash!("msg_enemy_name")].clone(),
             msg_npc_name: map[&hash!("msg_npc_name")].clone(),
             msg_btl_arts_name: map[&hash!("msg_btl_arts_name")].clone(),
             msg_btl_arts_en_name: map[&hash!("msg_btl_arts_en_name")].clone(),
             msg_btl_skill_name: map[&hash!("msg_btl_skill_name")].clone(),
+            msg_item_accessory: map[&hash!("msg_item_accessory")].clone(),
+            msg_item_collection: map[&hash!("msg_item_collection")].clone(),
 
             sp_unique_levelups,
         };
@@ -145,6 +172,12 @@ impl<'t> TableRow<'t> {
 
     pub fn get(&self, label: Label) -> Value {
         self.row[label].as_single().unwrap().clone()
+    }
+}
+
+impl<'r> BdatInt for RowRef<'r> {
+    fn get_int(&self, label: Label) -> u32 {
+        self[label].as_single().unwrap().clone().into_integer()
     }
 }
 

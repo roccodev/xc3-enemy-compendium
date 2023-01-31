@@ -37,7 +37,7 @@ struct Enemy {
     }
     expRate @16 : UInt16;
     goldRate @17 : UInt16;
-    dropTable @18 : Drops.DropTable;
+    dropTables @18 : Drops.EnemyDropTables;
     # Whether the enemy is affected by level differences
     hasLvRev @19 : Bool;
 }

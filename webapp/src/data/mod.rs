@@ -25,6 +25,7 @@ use yew::{html, Html};
 use crate::error::Result;
 
 mod arts;
+mod drops;
 pub mod enemy;
 
 type PackageReader<'b> = capnp::message::TypedReader<NoAllocSliceSegments<'b>, package::Owned>;
@@ -56,6 +57,12 @@ pub trait ArtAccessor<'b> {
 
     fn get_art_data(&'b self, id: u32) -> Result<Self::Data>;
     fn get_art_link(&'b self, id: u32) -> ArtLink<'b>;
+}
+
+pub trait DropTableAccessor<'b> {
+    type Data;
+
+    fn get_drop_table(&'b self, level: u16) -> Result<Self::Data>;
 }
 
 impl<'b> DataStorage<'b> {

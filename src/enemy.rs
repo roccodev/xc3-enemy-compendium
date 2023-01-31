@@ -18,6 +18,7 @@
 use bdat::Label;
 
 use crate::{
+    drops,
     error::{Error, Result},
     tables::{BdatName, FromBdat, TableRow},
 };
@@ -126,6 +127,17 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
             .as_slice()
             .unwrap()
             .copy_from_slice(&effects);
+
+        let family = btl_enemy_row.get(hash!("EnemyFamily")).into_integer();
+        let levels = std::iter::once(level)
+            .chain(extra_levels.into_iter())
+            .collect::<Vec<_>>();
+        drops::write_drop_tables(
+            self.reborrow().init_drop_tables(),
+            bdat,
+            &levels,
+            family.try_into().unwrap(),
+        );
 
         Ok(())
     }

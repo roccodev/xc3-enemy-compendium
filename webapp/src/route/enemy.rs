@@ -1,6 +1,6 @@
 use crate::data::{
     enemy::{ArtsProfileAccessor, StatsAccessor},
-    EnemyAccessor,
+    DropTableAccessor, EnemyAccessor,
 };
 use proto::enemy_capnp::enemy;
 use std::borrow::Cow;
@@ -16,6 +16,10 @@ pub struct EnemyPageProps {
 #[derive(Properties)]
 struct EnemyProps {
     enemy: enemy::Reader<'static>,
+    #[prop_or_default]
+    level: u16,
+    #[prop_or_default]
+    level_callback: Callback<yew::Event>,
 }
 
 #[derive(Properties, PartialEq)]
@@ -26,26 +30,43 @@ struct TableListProps {
 #[function_component]
 pub fn EnemyPage(props: &EnemyPageProps) -> Html {
     let enemy = crate::get_data_storage().get_enemy_data(props.id).unwrap();
+
+    let level_state = use_state(|| enemy.get_default_level());
+
+    let level_callback = {
+        let level = level_state.clone();
+        Callback::from(move |e: Event| {
+            let target: Option<EventTarget> = e.target();
+            let select = target.and_then(|t| t.dyn_into::<HtmlSelectElement>().ok());
+
+            if let Some(select) = select {
+                level.set(select.value().parse::<u16>().unwrap());
+            }
+        })
+    };
+
+    let level = *level_state;
+
     html! {
         <>
         <div class="row mb-3">
             <div class="col-3">
-                <EnemyOverview enemy={enemy} />
+                <EnemyOverview enemy={enemy} level={level} level_callback={level_callback} />
             </div>
             <div class="col-8">
-                <EnemyFieldData enemy={enemy} />
+                <EnemyFieldData enemy={enemy} level={level} />
             </div>
         </div>
         <div class="row">
             <div class="col-3">
-                <EnemyStats enemy={enemy} />
+                <EnemyStats enemy={enemy} level={level} />
             </div>
             <div class="col-8">
                 <div class="row">
                     <EnemyAiProfiles enemy={enemy} />
                 </div>
                 <div class="row">
-                    <EnemyItemDrops enemy={enemy} />
+                    <EnemyItemDrops enemy={enemy} level={level} />
                 </div>
             </div>
         </div>
@@ -60,7 +81,11 @@ fn EnemyOverview(props: &EnemyProps) -> Html {
         <div class="card w-100 h-100 mb-3">
             <div class="card-body">
                 <h5 class="card-title text-center">
-                    <span class="text-muted"><small>{"Lv. "}</small>{enemy.get_default_level()}</span>
+                    <select class="form-select me-2" aria-label="Change level" style="width: auto; display: inline" onchange={props.level_callback.clone()}>
+                        {std::iter::once(enemy.get_default_level()).chain(enemy.get_extra_levels().unwrap().iter()).map(|lv| html! {
+                            <option value={lv.to_string()} selected={props.level == lv}>{format!("Lv. {lv}")}</option>
+                        }).collect::<Html>()}
+                    </select>
                     {" "}{&enemy.get_name().unwrap()}
                 </h5>
                 <p class="card-text text-center">{enemy.get_type().unwrap()}</p>
@@ -74,23 +99,7 @@ fn EnemyOverview(props: &EnemyProps) -> Html {
 fn EnemyStats(props: &EnemyProps) -> Html {
     let enemy = &props.enemy;
     let stats_accessor = enemy.get_stats().unwrap();
-    let level_state = use_state(|| enemy.get_default_level());
-
-    let level_callback = {
-        let level = level_state.clone();
-        Callback::from(move |e: Event| {
-            let target: Option<EventTarget> = e.target();
-            let select = target.and_then(|t| t.dyn_into::<HtmlSelectElement>().ok());
-
-            if let Some(select) = select {
-                log::info!("Level changed");
-                level.set(select.value().parse::<u16>().unwrap());
-            }
-        })
-    };
-
-    let level = *level_state;
-    let level_stats = enemy.calc_stats(crate::get_data_storage(), level as u32);
+    let level_stats = enemy.calc_stats(crate::get_data_storage(), props.level as u32);
     let stats = [
         ("Max HP", level_stats.max_hp),
         ("Strength", level_stats.strength),
@@ -141,27 +150,21 @@ fn EnemyStats(props: &EnemyProps) -> Html {
     html! {
         <>
         <div class="card w-100 mb-3">
+            <div class="card-header">{"Stats"}</div>
             <div class="card-body">
-                <div class="card-title text-center">
-                    <h5>{"Stats"}</h5>
-                    <select class="form-select" aria-label="Default select example" onchange={level_callback}>
-                        {std::iter::once(enemy.get_default_level()).chain(enemy.get_extra_levels().unwrap().iter()).map(|lv| html! {
-                            <option value={lv.to_string()} selected={level == lv}>{format!("Lv. {lv}")}</option>
-                        }).collect::<Html>()}
-                    </select>
-                </div>
                 <TableListGroup entries={stats} />
             </div>
         </div>
         <div class="card w-100 mb-3">
+            <div class="card-header">{"Resistances"}</div>
             <div class="card-body">
-                <h5 class="card-title text-center">{"Resistances"}</h5>
                 <TableListGroup entries={resists} />
             </div>
         </div>
         <div class="card w-100 mb-3">
+            <div class="card-header">{"Passive Effects"}</div>
             <div class="card-body">
-                <h5 class="card-title text-center">{"Passive Effects"}</h5>
+
             </div>
         </div>
         </>
@@ -172,9 +175,9 @@ fn EnemyStats(props: &EnemyProps) -> Html {
 fn EnemyAiProfiles(props: &EnemyProps) -> Html {
     let ai_profiles = props.enemy.get_art_profiles();
     html! {
-        <div class="card w-100 mb-3">
+        <div class="card mb-3 px-0">
+            <div class="card-header">{"Available arts"}</div>
             <div class="card-body">
-                <h5 class="card-title text-center">{"AI Profiles/Available arts"}</h5>
                 <table class="table table-sm table-striped h-50">
                     <thead>
                         <tr>
@@ -208,7 +211,7 @@ fn EnemyAiProfiles(props: &EnemyProps) -> Html {
 
 #[function_component]
 fn EnemyFieldData(props: &EnemyProps) -> Html {
-    let drops = props.enemy.get_drop_table().unwrap();
+    let drops = props.enemy.get_drop_table(props.level).unwrap();
     // Location, XP/Gold drops,
     let location = vec![
         ("Region".into(), "N/A".into()),
@@ -255,20 +258,71 @@ fn EnemyFieldData(props: &EnemyProps) -> Html {
 
 #[function_component]
 fn EnemyItemDrops(props: &EnemyProps) -> Html {
+    let drop_info = props.enemy.get_drop_tables().unwrap();
+    let reward_info = if drop_info.get_no_reward() {
+        Cow::Borrowed("This enemy drops no items.")
+    } else {
+        let normal_drops = drop_info.get_normal_rate().unwrap();
+        let material_drops = drop_info.get_material_rate().unwrap();
+        Cow::Owned(format!(
+            "Accessory drops: {:.1}% ({norm_qty}) / Material drops: {:.1}% ({mat_qty})",
+            normal_drops.get_rate(),
+            material_drops.get_rate(),
+            norm_qty = if normal_drops.get_qty_min() == normal_drops.get_qty_max() {
+                normal_drops.get_qty_min().to_string()
+            } else {
+                format!(
+                    "{}-{}",
+                    normal_drops.get_qty_min(),
+                    normal_drops.get_qty_max()
+                )
+            },
+            mat_qty = if material_drops.get_qty_min() == material_drops.get_qty_max() {
+                material_drops.get_qty_min().to_string()
+            } else {
+                format!(
+                    "{}-{}",
+                    material_drops.get_qty_min(),
+                    material_drops.get_qty_max()
+                )
+            }
+        ))
+    };
+
+    let item_drops = props
+        .enemy
+        .get_drop_table(props.level)
+        .unwrap()
+        .get_item_drops()
+        .unwrap();
+
     html! {
-        <div class="card w-100 mb-3">
+        <div class="card mb-3 px-0">
+            <div class="card-header d-flex">
+                <span class="flex-grow-1">{"Item drops"}</span>
+                <span class="text-muted">{reward_info}</span>
+            </div>
             <div class="card-body">
-                <h5 class="card-title text-center">{"Item drops"}</h5>
-                <table class="table">
+                <table class="table table-striped table-sm">
                     <thead>
                         <tr>
+                            <th scope="col">{"Type"}</th>
                             <th scope="col">{"Item"}</th>
                             <th scope="col">{"Rarity"}</th>
                             <th scope="col">{"Chance"}</th>
-                            <th scope="col">{"Always First Victory"}</th>
+                            <th scope="col">{"Lucky Chance"}</th>
                         </tr>
                     </thead>
                     <tbody>
+                    {item_drops.into_iter().map(|item| html! {
+                        <tr>
+                            <td>{item.get_type().unwrap()}</td>
+                            <td>{item.get_item().unwrap()}</td>
+                            <td>{item.get_rarity().unwrap()}</td>
+                            <td>{format!("{:.1}%", item.get_rate())}</td>
+                            <td>{format!("{:.1}%", item.get_lucky_rate())}</td>
+                        </tr>
+                    }).collect::<Html>()}
                     </tbody>
                 </table>
             </div>
@@ -301,6 +355,6 @@ fn TableListGroup(props: &TableListProps) -> Html {
 
 impl PartialEq for EnemyProps {
     fn eq(&self, other: &Self) -> bool {
-        self.enemy.get_fld_id() == other.enemy.get_fld_id()
+        self.enemy.get_fld_id() == other.enemy.get_fld_id() && self.level == other.level
     }
 }

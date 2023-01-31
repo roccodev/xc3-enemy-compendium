@@ -34,3 +34,31 @@ impl Display for enemy_capnp::EnemyType {
         }
     }
 }
+
+impl Display for drops_capnp::ItemType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{}",
+            match self {
+                Self::Accessory => "Accessory",
+                Self::Material => "Material",
+                Self::Extra => "Extra",
+            }
+        )
+    }
+}
+
+impl Display for drops_capnp::Rarity {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{}",
+            match self {
+                Self::Common => "Common",
+                Self::Rare => "Rare",
+                Self::Legendary => "Legendary",
+            }
+        )
+    }
+}

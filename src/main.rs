@@ -27,6 +27,7 @@ macro_rules! hash {
 
 mod ai;
 pub(crate) mod arts;
+mod drops;
 pub(crate) mod enemy;
 pub(crate) mod error;
 mod tables;
