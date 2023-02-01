@@ -16,11 +16,18 @@
 // along with xc3-enemy-compendium.  If not, see <http://www.gnu.org/licenses/>.
 
 use bdat::{io::SwitchBdatFile, Label, RawTable, RowRef, Value};
-use std::{collections::HashMap, fs::File, path::Path, rc::Rc};
+use proto::drops_capnp::Rarity;
+use std::{cmp::Ordering, collections::HashMap, fs::File, path::Path, rc::Rc};
 
 use crate::error::Result;
 
 pub type TablesPtr = Rc<Tables>;
+
+struct ItemTable {
+    min_id: u32,
+    item_table: RawTable,
+    msg_table: Option<RawTable>,
+}
 
 pub struct Tables {
     pub fld_enemy_data: RawTable,
@@ -41,9 +48,6 @@ pub struct Tables {
     pub btl_enemy_drop_appoint: RawTable,
     pub enemy_drop_params: RawTable,
 
-    pub itm_accessory: RawTable,
-    pub itm_collection: RawTable,
-
     pub msg_enemy_name: RawTable,
     pub msg_npc_name: RawTable,
     pub msg_btl_arts_name: RawTable,
@@ -53,6 +57,7 @@ pub struct Tables {
     pub msg_item_collection: RawTable,
 
     pub sp_unique_levelups: HashMap<u32, Vec<u16>>,
+    item_tables: Vec<ItemTable>,
 }
 
 pub struct TableRow<'t> {
@@ -123,6 +128,30 @@ impl Tables {
             })
             .collect();
 
+        let mut item_tables = [
+            "Accessory",
+            "Collection",
+            "Collepedia",
+            "Cylinder",
+            "Extra",
+            "Gem",
+            "Precious",
+        ]
+        .into_iter()
+        .map(|name| {
+            let item_table = map[&hash!(&format!("ITM_{name}"))].clone();
+            let msg_table = map
+                .get(&hash!(&format!("msg_item_{}", name.to_lowercase())))
+                .cloned();
+            ItemTable {
+                min_id: item_table.base_id() as u32,
+                item_table,
+                msg_table,
+            }
+        })
+        .collect::<Vec<_>>();
+        item_tables.sort_by_key(|t| t.min_id);
+
         let tables = Tables {
             fld_enemy_data: map[&hash!("FLD_EnemyData")].clone(),
             fld_npc_list: map[&hash!("FLD_NpcList")].clone(),
@@ -142,9 +171,6 @@ impl Tables {
             btl_enemy_drop_appoint: map[&hash!("BTL_EnemyDrop_Appoint")].clone(),
             enemy_drop_params: map[&Label::Hash(0x152F4D70)].clone(),
 
-            itm_accessory: map[&hash!("ITM_Accessory")].clone(),
-            itm_collection: map[&hash!("ITM_Collection")].clone(),
-
             msg_enemy_name: map[&hash!("msg_enemy_name")].clone(),
             msg_npc_name: map[&hash!("msg_npc_name")].clone(),
             msg_btl_arts_name: map[&hash!("msg_btl_arts_name")].clone(),
@@ -154,9 +180,46 @@ impl Tables {
             msg_item_collection: map[&hash!("msg_item_collection")].clone(),
 
             sp_unique_levelups,
+            item_tables,
         };
 
         Ok(Rc::new(tables))
+    }
+
+    pub fn get_item_info(&self, id: u32) -> Option<(&str, Rarity)> {
+        // We only have 7 item tables but we'll have a lot of queries,
+        // so saving 4 iterations per query becomes significant
+        let mut left = 0;
+        let mut right = self.item_tables.len();
+        let mut table = None;
+        // We search for the lower bound of the row IDs that might still
+        // contain the row we need
+        while left < right {
+            let mid = left + (right - left) / 2;
+            let cur_table = &self.item_tables[mid];
+            match cur_table.min_id.cmp(&id) {
+                Ordering::Equal => {
+                    table = Some(cur_table);
+                    break;
+                }
+                Ordering::Greater => right = mid - 1,
+                Ordering::Less => left = mid,
+            }
+            if right - left == 1 {
+                table = Some(&self.item_tables[left]);
+                break;
+            }
+        }
+        let table = table.or_else(|| Some(&self.item_tables[left]))?;
+        let item_row = table.item_table.get_row(id as usize)?;
+        let name_idx = item_row.get_int(hash!("Name"));
+        let item_name = table
+            .msg_table
+            .as_ref()?
+            .get_row(name_idx as usize)?
+            .get_name()?;
+        let rarity = Rarity::try_from(item_row.get_int(hash!("Rarity")) as u16).unwrap();
+        Some((item_name, rarity))
     }
 }
 

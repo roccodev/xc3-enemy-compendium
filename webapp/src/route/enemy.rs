@@ -177,7 +177,7 @@ fn EnemyAiProfiles(props: &EnemyProps) -> Html {
     html! {
         <div class="card mb-3 px-0">
             <div class="card-header">{"Available arts"}</div>
-            <div class="card-body">
+            <div class="card-body" style="max-height: 22rem; overflow: auto">
                 <table class="table table-sm table-striped h-50">
                     <thead>
                         <tr>
@@ -187,7 +187,7 @@ fn EnemyAiProfiles(props: &EnemyProps) -> Html {
                             <th scope="col">{"Nearby Enemy"}</th>
                             <th scope="col">{"Max. Enemy Count"}</th>
                             <th scope="col">{"Art Used"}</th>
-                            <th scope="col">{"Arts"}</th>
+                            <th scope="col" class="text-end">{"Arts"}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -199,7 +199,11 @@ fn EnemyAiProfiles(props: &EnemyProps) -> Html {
                                 <td>{match profile.nearby_enemy { Some(enemy) => enemy.into(), None => html! {<>{"--"}</>} }}</td>
                                 <td>{if profile.enemy_count == 0 { Cow::Borrowed("--") } else { Cow::Owned(profile.enemy_count.to_string()) }}</td>
                                 <td>{match profile.used_art { Some(art) => art.into(), None => html! {<>{"--"}</>} }}</td>
-                                <td>{profile.arts.into_iter().collect::<Html>()}</td>
+                                <td class="text-end">{profile.arts.into_iter()
+                                    .enumerate()
+                                    .map(|(i, art)| if i == 0 { Html::from(art) } else { html!(<>{", "}{Html::from(art)}</>)})
+                                    .collect::<Html>()
+                                }</td>
                             </tr>
                         }).collect::<Html>()}
                     </tbody>
@@ -302,7 +306,7 @@ fn EnemyItemDrops(props: &EnemyProps) -> Html {
                 <span class="flex-grow-1">{"Item drops"}</span>
                 <span class="text-muted">{reward_info}</span>
             </div>
-            <div class="card-body">
+            <div class="card-body" style="max-height: 22rem; overflow: auto">
                 <table class="table table-striped table-sm">
                     <thead>
                         <tr>
@@ -311,6 +315,7 @@ fn EnemyItemDrops(props: &EnemyProps) -> Html {
                             <th scope="col">{"Rarity"}</th>
                             <th scope="col">{"Chance"}</th>
                             <th scope="col">{"Lucky Chance"}</th>
+                            <th scope="col">{"Guaranteed"}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -321,6 +326,7 @@ fn EnemyItemDrops(props: &EnemyProps) -> Html {
                             <td>{item.get_rarity().unwrap()}</td>
                             <td>{format!("{:.1}%", item.get_rate())}</td>
                             <td>{format!("{:.1}%", item.get_lucky_rate())}</td>
+                            <td>{if item.get_first_named() { "First Defeat" } else {"--"}}</td>
                         </tr>
                     }).collect::<Html>()}
                     </tbody>

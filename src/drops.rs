@@ -1,7 +1,7 @@
 use bdat::{Label, RawTable, RowRef};
 use proto::drops_capnp::{self, ItemType, Rarity};
 
-use crate::tables::{BdatInt, BdatName, TableRow, TablesPtr};
+use crate::tables::{BdatInt, TableRow, TablesPtr};
 
 struct ItemDrop<'a> {
     rate: f32,
@@ -9,6 +9,7 @@ struct ItemDrop<'a> {
     item: &'a str,
     rarity: Rarity,
     item_type: ItemType,
+    first_named: bool,
 }
 
 pub fn write_drop_tables(
@@ -104,11 +105,10 @@ fn write_level_table(
         return;
     }
 
-    let level = level as u32;
+    let level = level as u32 + drop_params.get_int(hash!("DropLvRev"));
     let (mut normal_drops, normal_rate, normal_lucky_rate) = parse_items(
+        bdat,
         &bdat.btl_enemy_drop_normal,
-        &bdat.itm_accessory,
-        &bdat.msg_item_accessory,
         ItemType::Accessory,
         None,
         level,
@@ -118,9 +118,8 @@ fn write_level_table(
         item.lucky_rate = item.lucky_rate / normal_lucky_rate * 100.0;
     }
     let (mut material_drops, material_rate, material_lucky_rate) = parse_items(
+        bdat,
         &bdat.btl_enemy_drop_material,
-        &bdat.itm_collection,
-        &bdat.msg_item_collection,
         ItemType::Material,
         Some(family),
         level,
@@ -131,15 +130,39 @@ fn write_level_table(
     }
 
     let appoint_id = drop_params.get_int(Label::Hash(0x791E2B72));
-    if appoint_id != 0 {
+    let appoint_drops = if appoint_id != 0 {
+        let appoint_row = bdat.btl_enemy_drop_appoint.row(appoint_id as usize);
+        // ItemID1 	DropProb1 	FirstNamed1 	Conditon1
+        (1..=8)
+            .into_iter()
+            .filter_map(|idx| {
+                let (name, rarity) =
+                    bdat.get_item_info(appoint_row.get_int(hash!(&format!("ItemID{idx}"))))?;
+                let rate = appoint_row.get_int(hash!(&format!("DropProb{idx}"))) as f32 / 10.0;
+                let first_named = appoint_row.get_int(hash!(&format!("FirstNamed{idx}"))) == 1;
+                // TODO: condition
+                Some(ItemDrop {
+                    rate,
+                    lucky_rate: rate,
+                    item: name,
+                    rarity,
+                    item_type: ItemType::Extra,
+                    first_named,
+                })
+            })
+            .collect()
         // Get appoint drop tables
-    }
+    } else {
+        vec![]
+    };
 
-    let mut drops_writer =
-        builder.init_item_drops(material_drops.len() as u32 + normal_drops.len() as u32);
+    let mut drops_writer = builder.init_item_drops(
+        material_drops.len() as u32 + normal_drops.len() as u32 + appoint_drops.len() as u32,
+    );
     for (i, drop) in normal_drops
         .into_iter()
         .chain(material_drops.into_iter())
+        .chain(appoint_drops.into_iter())
         .enumerate()
     {
         let mut builder = drops_writer.reborrow().get(i as u32);
@@ -148,13 +171,13 @@ fn write_level_table(
         builder.set_lucky_rate(drop.lucky_rate);
         builder.set_rarity(drop.rarity);
         builder.set_type(drop.item_type);
+        builder.set_first_named(drop.first_named);
     }
 }
 
 fn parse_items<'a>(
+    tables: &'a TablesPtr,
     drop_table: &RawTable,
-    item_table: &RawTable,
-    msg_table: &'a RawTable,
     item_type: ItemType,
     family: Option<u32>,
     level: u32,
@@ -180,13 +203,10 @@ fn parse_items<'a>(
                 rate
             };
 
-            let item_row = item_table.row(row.get_int(hash!("ItemID")) as usize);
-            let name_idx = item_row.get_int(hash!("Name"));
-            let item_name = match msg_table.row(name_idx as usize).get_name() {
-                Some(name) => name,
+            let (item_name, rarity) = match tables.get_item_info(row.get_int(hash!("ItemID"))) {
+                Some(res) => res,
                 _ => continue,
             };
-            let rarity = Rarity::try_from(item_row.get_int(hash!("Rarity")) as u16).unwrap();
 
             total_rate += rate;
             total_lucky_rate += lucky_rate;
@@ -196,6 +216,7 @@ fn parse_items<'a>(
                 item: item_name,
                 rarity,
                 item_type,
+                first_named: false,
             })
         }
     }
