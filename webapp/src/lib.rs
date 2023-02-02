@@ -17,6 +17,7 @@
 
 #![recursion_limit = "512"]
 
+use flate2::read::ZlibDecoder;
 pub use log::{debug, error, info, trace, warn};
 
 mod app;
@@ -26,6 +27,7 @@ mod route;
 
 use data::DataStorage;
 use once_cell::sync::OnceCell;
+use std::io::{Cursor, Read};
 use wasm_bindgen::prelude::*;
 
 #[cfg(feature = "wee_alloc")]
@@ -41,9 +43,13 @@ pub fn run_app() -> Result<(), JsValue> {
 
     // Load data
     debug!("Loading table data...");
-    DATA_STORAGE
-        .set(DataStorage::from_bytes(include_bytes!("/tmp/bdat-test")))
-        .ok();
+    let mut decoder = ZlibDecoder::new(Cursor::new(include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/dist/game-data"
+    ))));
+    let mut data = Vec::new();
+    decoder.read_to_end(&mut data).unwrap();
+    DATA_STORAGE.set(DataStorage::from_bytes(data.leak())).ok();
     debug!("Loaded table data.");
 
     yew::Renderer::<app::App>::new().render();

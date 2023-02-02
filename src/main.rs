@@ -15,8 +15,10 @@
 // You should have received a copy of the GNU General Public License
 // along with xc3-enemy-compendium.  If not, see <http://www.gnu.org/licenses/>.
 
+use clap::Parser;
+use flate2::{write::ZlibEncoder, Compression};
 use proto::capnp;
-use std::fs::File;
+use std::{fs::File, path::Path};
 use tables::{FromBdat, TableRow, Tables};
 
 macro_rules! hash {
@@ -30,6 +32,7 @@ pub(crate) mod arts;
 mod drops;
 pub(crate) mod enemy;
 pub(crate) mod error;
+mod map;
 mod tables;
 
 macro_rules! convert_table {
@@ -59,8 +62,24 @@ macro_rules! convert_table {
     };
 }
 
+#[derive(Parser, Debug)]
+#[command(author, version, about, long_about = None)]
+struct Args {
+    /// The directory with the dumped game files
+    #[arg(global = true)]
+    game_dir: String,
+
+    /// Generate map images for enemy locations
+    /// (requires Python and PIL, as well as a full
+    /// game dump)
+    #[arg(long)]
+    images: bool,
+}
+
 fn main() {
-    let bdats = Tables::load(&std::env::args().nth(1).unwrap()).unwrap();
+    let args = Args::parse();
+
+    let bdats = Tables::load(&args.game_dir).unwrap();
     let mut builder = capnp::message::Builder::new_default();
     let mut package = builder.init_root::<proto::main_capnp::package::Builder>();
 
@@ -69,8 +88,14 @@ fn main() {
     convert_table!(package, bdats, btl_enemy_ai, ai_profiles);
     convert_table!(package, bdats, btl_en_param_table, level_base_stats);
 
+    let out_dir = Path::new("webapp/dist");
+
     //let mut enemy_map = package.init_enemy_map().init_entries(enemy_len);
     //enemy_map.try_get(0).unwrap().from_bdat(bdat);
 
-    capnp::serialize::write_message(File::create("/tmp/bdat-test").unwrap(), &builder).unwrap();
+    let encoder = ZlibEncoder::new(
+        File::create(out_dir.join("game-data")).unwrap(),
+        Compression::best(),
+    );
+    capnp::serialize::write_message(encoder, &builder).unwrap();
 }

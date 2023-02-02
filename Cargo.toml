@@ -9,3 +9,6 @@ license = "gpl-3.0"
 bdat = { git = "https://github.com/RoccoDev/bdat-rs" }
 proto = { path = "./proto" }
 paste = "1.0"
+clap = { version = "4.1.4", features = ["derive"] }
+oxipng = "8.0.0"
+flate2 = "1.0.25"
