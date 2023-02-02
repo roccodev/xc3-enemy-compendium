@@ -28,7 +28,7 @@ checksum = "d468802bab17cbc0cc575e9b053f41e72aa36bfa6b7f55e3529ffa43161b97fa"
 [[package]]
 name = "bdat"
 version = "0.1.0-alpha.2"
-source = "git+https://github.com/RoccoDev/bdat-rs#8123c0a9c685725a27f5ffc4d8a4aab76e4fbab7"
+source = "git+https://github.com/RoccoDev/bdat-rs#5a41741ef9c1f03596ff059f655dd5363df47154"
 dependencies = [
  "byteorder",
  "enum-kinds",

@@ -7,21 +7,21 @@ impl<'t> FromBdat<'t> for proto::arts_capnp::enemy_art::Builder<'_> {
     fn from_bdat(&mut self, bdat: &crate::tables::TableRow) -> crate::error::Result<()> {
         self.set_id(bdat.row_id as u32);
 
-        match bdat.get(hash!("ArtsCategory")).into_integer() {
+        match bdat.get(const_hash!("ArtsCategory")).into_integer() {
             0 => self.set_auto_attack(()),
             // 2 = talent art, for enemy NPCs, 3 = chain art (used by the queens in the final fight)
             1 | 2 | 3 => self.reborrow().init_art().set_name(
-                get_enemy_art_name(&bdat.tables, bdat.get(hash!("Name")).into_integer())
+                get_enemy_art_name(&bdat.tables, bdat.get(const_hash!("Name")).into_integer())
                     .ok_or(Error::NoNameFound)?,
             ),
             c => panic!("unknown ArtsCategory {c}"),
         }
 
-        self.set_special_effect(bdat.get(hash!("ArtsSpEffect")).into_integer() as u8);
+        self.set_special_effect(bdat.get(const_hash!("ArtsSpEffect")).into_integer() as u8);
         // TODO: BuffDebuff & SetUp name
-        self.set_accuracy_mod(bdat.get(hash!("HitRev")).into_integer() as u8);
-        self.set_crit_mod(bdat.get(hash!("CriRev")).into_integer() as u8);
-        self.set_charge_gauge(bdat.get(hash!("CastStartFrm")).into_integer() > 0);
+        self.set_accuracy_mod(bdat.get(const_hash!("HitRev")).into_integer() as u8);
+        self.set_crit_mod(bdat.get(const_hash!("CriRev")).into_integer() as u8);
+        self.set_charge_gauge(bdat.get(const_hash!("CastStartFrm")).into_integer() > 0);
 
         let mut combo_flags = 0u8;
         {
@@ -40,7 +40,7 @@ impl<'t> FromBdat<'t> for proto::arts_capnp::enemy_art::Builder<'_> {
             }
         }
 
-        self.set_dmg_multiplier(bdat.get(hash!("DmgMgn1")).into_integer());
+        self.set_dmg_multiplier(bdat.get(const_hash!("DmgMgn1")).into_integer());
         self.set_combo_flags(combo_flags);
 
         let mut effects = vec![];
@@ -86,7 +86,7 @@ pub fn get_pc_art_name(tables: &Tables, art_id: u32) -> Option<&str> {
     if art_id == 0 {
         return None;
     }
-    let msg_id = tables.btl_arts_pc.get_row(art_id as usize)?[hash!("Name")]
+    let msg_id = tables.btl_arts_pc.get_row(art_id as usize)?[const_hash!("Name")]
         .as_single()
         .unwrap()
         .clone()
@@ -101,7 +101,7 @@ pub fn get_pc_skill_name(tables: &Tables, skill_id: u32) -> Option<&str> {
     if skill_id == 0 {
         return None;
     }
-    let msg_id = tables.btl_skill_pc.get_row(skill_id as usize)?[hash!("Name")]
+    let msg_id = tables.btl_skill_pc.get_row(skill_id as usize)?[const_hash!("Name")]
         .as_single()
         .unwrap()
         .clone()

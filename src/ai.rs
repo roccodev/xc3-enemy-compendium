@@ -14,7 +14,7 @@ impl<'t> FromBdat<'t> for proto::ai_capnp::ai_profile::Builder<'_> {
         self.set_nearby_enemy(bdat.get(0x1716b5cd.into()).into_integer());
         self.set_fld_cond(bdat.get(0x0751d751.into()).into_integer());
         let mut enabled_arts = 0u16;
-        let en_arts_1 = bdat.get(hash!("EnemyUseArts01")).into_integer();
+        let en_arts_1 = bdat.get(const_hash!("EnemyUseArts01")).into_integer();
         if en_arts_1 != 255 {
             enabled_arts |= 1 << en_arts_1;
         }

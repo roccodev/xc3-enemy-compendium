@@ -23,34 +23,34 @@ pub fn write_drop_tables(
         .enemy_drop_params
         .get_row(enemy_row.get(Label::Hash(0xC6717CFE)).into_integer() as usize)
         .unwrap();
-    let no_reward = drop_params.get_int(hash!("FlagNoReward")) == 1;
+    let no_reward = drop_params.get_int(const_hash!("FlagNoReward")) == 1;
     builder.set_no_reward(no_reward);
 
     let mut normal_rate = builder.reborrow().init_normal_rate();
-    normal_rate.set_rate(drop_params.get_int(hash!("NormalDropProb")) as f32 / 10.0);
+    normal_rate.set_rate(drop_params.get_int(const_hash!("NormalDropProb")) as f32 / 10.0);
     normal_rate.set_qty_min(
         drop_params
-            .get_int(hash!("NormalDropNumMin"))
+            .get_int(const_hash!("NormalDropNumMin"))
             .try_into()
             .unwrap(),
     );
     normal_rate.set_qty_max(
         drop_params
-            .get_int(hash!("NormalDropNumMax"))
+            .get_int(const_hash!("NormalDropNumMax"))
             .try_into()
             .unwrap(),
     );
     let mut material_rate = builder.reborrow().init_material_rate();
-    material_rate.set_rate(drop_params.get_int(hash!("MaterialDropProb")) as f32 / 10.0);
+    material_rate.set_rate(drop_params.get_int(const_hash!("MaterialDropProb")) as f32 / 10.0);
     material_rate.set_qty_min(
         drop_params
-            .get_int(hash!("MaterialDropNumMin"))
+            .get_int(const_hash!("MaterialDropNumMin"))
             .try_into()
             .unwrap(),
     );
     material_rate.set_qty_max(
         drop_params
-            .get_int(hash!("MaterialDropNumMax"))
+            .get_int(const_hash!("MaterialDropNumMax"))
             .try_into()
             .unwrap(),
     );
@@ -83,29 +83,30 @@ fn write_level_table(
 ) {
     let level_base = bdat.btl_grow.get_row(level as usize).unwrap();
 
-    let exp_mod = drop_params.get_int(hash!("RevExpLevel")) as f32 / 100.0;
-    let cp_mod = drop_params.get_int(hash!("RevExpTalent")) as f32 / 100.0;
-    let gold_mod = drop_params.get_int(hash!("RevGold")) as f32 / 100.0;
+    let exp_mod = drop_params.get_int(const_hash!("RevExpLevel")) as f32 / 100.0;
+    let cp_mod = drop_params.get_int(const_hash!("RevExpTalent")) as f32 / 100.0;
+    let gold_mod = drop_params.get_int(const_hash!("RevGold")) as f32 / 100.0;
 
-    let enemy_exp_rate = fld_enemy_data.get(hash!("ExpRate")).into_integer() as f32 / 100.0;
-    let enemy_gold_rate = fld_enemy_data.get(hash!("GoldRate")).into_integer() as f32 / 100.0;
+    let enemy_exp_rate = fld_enemy_data.get(const_hash!("ExpRate")).into_integer() as f32 / 100.0;
+    let enemy_gold_rate = fld_enemy_data.get(const_hash!("GoldRate")).into_integer() as f32 / 100.0;
 
-    builder
-        .set_exp((level_base.get_int(hash!("EnemyExp")) as f32 * exp_mod * enemy_exp_rate) as u32);
+    builder.set_exp(
+        (level_base.get_int(const_hash!("EnemyExp")) as f32 * exp_mod * enemy_exp_rate) as u32,
+    );
     // ExpRate also affects CP
     builder.set_cp(
-        (level_base.get_int(hash!("EnemyTalentExp")) as f32 * cp_mod * enemy_exp_rate) as u32,
+        (level_base.get_int(const_hash!("EnemyTalentExp")) as f32 * cp_mod * enemy_exp_rate) as u32,
     );
     builder.set_gold(
-        (level_base.get_int(hash!("EnemyGold")) as f32 * gold_mod * enemy_gold_rate) as u32,
+        (level_base.get_int(const_hash!("EnemyGold")) as f32 * gold_mod * enemy_gold_rate) as u32,
     );
-    builder.set_sp(drop_params.get_int(hash!("SP")));
+    builder.set_sp(drop_params.get_int(const_hash!("SP")));
 
     if no_reward {
         return;
     }
 
-    let level = level as u32 + drop_params.get_int(hash!("DropLvRev"));
+    let level = level as u32 + drop_params.get_int(const_hash!("DropLvRev"));
     let (mut normal_drops, normal_rate, normal_lucky_rate) = parse_items(
         bdat,
         &bdat.btl_enemy_drop_normal,
@@ -187,13 +188,14 @@ fn parse_items<'a>(
     let mut drops = vec![];
     for idx in 1..=drop_table.row_count() {
         let row = drop_table.row(idx);
-        if level >= row.get_int(hash!("LvMin")) && level <= row.get_int(hash!("LvMax")) {
+        if level >= row.get_int(const_hash!("LvMin")) && level <= row.get_int(const_hash!("LvMax"))
+        {
             if let Some(family) = family {
-                if family != row.get_int(hash!("EnFamily")) {
+                if family != row.get_int(const_hash!("EnFamily")) {
                     continue;
                 }
             }
-            let rate = row.get_int(hash!("Param")) as f32;
+            let rate = row.get_int(const_hash!("Param")) as f32;
             if rate == 0.0 {
                 continue;
             }
@@ -203,7 +205,8 @@ fn parse_items<'a>(
                 rate
             };
 
-            let (item_name, rarity) = match tables.get_item_info(row.get_int(hash!("ItemID"))) {
+            let (item_name, rarity) = match tables.get_item_info(row.get_int(const_hash!("ItemID")))
+            {
                 Some(res) => res,
                 _ => continue,
             };

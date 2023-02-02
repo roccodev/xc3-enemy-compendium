@@ -101,12 +101,12 @@ impl Tables {
             .map(|t| (t.name().unwrap().clone(), t))
             .collect();
 
-        let sp_unique = &map[&hash!("BTL_SpUnique")];
+        let sp_unique = &map[&const_hash!("BTL_SpUnique")];
         let sp_unique_levelups = (1..=sp_unique.row_count())
             .map(|row| {
                 let row = sp_unique.row(row);
                 let enemy_id = row
-                    .get(hash!("SpUniqueEnemy"))
+                    .get(const_hash!("SpUniqueEnemy"))
                     .unwrap()
                     .as_single()
                     .unwrap()
@@ -153,31 +153,31 @@ impl Tables {
         item_tables.sort_by_key(|t| t.min_id);
 
         let tables = Tables {
-            fld_enemy_data: map[&hash!("FLD_EnemyData")].clone(),
-            fld_npc_list: map[&hash!("FLD_NpcList")].clone(),
-            fld_npc_resource: map[&hash!("FLD_NpcResource")].clone(),
-            btl_enemy: map[&hash!("BTL_Enemy")].clone(),
-            btl_enhance: map[&hash!("BTL_Enhance")].clone(),
-            btl_enhance_eff: map[&hash!("BTL_EnhanceEff")].clone(),
-            btl_arts_en: map[&hash!("BTL_Arts_En")].clone(),
-            btl_arts_pc: map[&hash!("BTL_Arts_PC")].clone(),
-            btl_skill_pc: map[&hash!("BTL_Skill_PC")].clone(),
-            btl_stance: map[&hash!("BTL_Stance")].clone(),
-            btl_enemy_ai: map[&hash!("BTL_EnemyAi")].clone(),
-            btl_en_param_table: map[&hash!("BTL_EnParamTable")].clone(),
-            btl_grow: map[&hash!("BTL_Grow")].clone(),
-            btl_enemy_drop_normal: map[&hash!("BTL_EnemyDrop_Normal")].clone(),
-            btl_enemy_drop_material: map[&hash!("BTL_EnemyDrop_Material")].clone(),
-            btl_enemy_drop_appoint: map[&hash!("BTL_EnemyDrop_Appoint")].clone(),
+            fld_enemy_data: map[&const_hash!("FLD_EnemyData")].clone(),
+            fld_npc_list: map[&const_hash!("FLD_NpcList")].clone(),
+            fld_npc_resource: map[&const_hash!("FLD_NpcResource")].clone(),
+            btl_enemy: map[&const_hash!("BTL_Enemy")].clone(),
+            btl_enhance: map[&const_hash!("BTL_Enhance")].clone(),
+            btl_enhance_eff: map[&const_hash!("BTL_EnhanceEff")].clone(),
+            btl_arts_en: map[&const_hash!("BTL_Arts_En")].clone(),
+            btl_arts_pc: map[&const_hash!("BTL_Arts_PC")].clone(),
+            btl_skill_pc: map[&const_hash!("BTL_Skill_PC")].clone(),
+            btl_stance: map[&const_hash!("BTL_Stance")].clone(),
+            btl_enemy_ai: map[&const_hash!("BTL_EnemyAi")].clone(),
+            btl_en_param_table: map[&const_hash!("BTL_EnParamTable")].clone(),
+            btl_grow: map[&const_hash!("BTL_Grow")].clone(),
+            btl_enemy_drop_normal: map[&const_hash!("BTL_EnemyDrop_Normal")].clone(),
+            btl_enemy_drop_material: map[&const_hash!("BTL_EnemyDrop_Material")].clone(),
+            btl_enemy_drop_appoint: map[&const_hash!("BTL_EnemyDrop_Appoint")].clone(),
             enemy_drop_params: map[&Label::Hash(0x152F4D70)].clone(),
 
-            msg_enemy_name: map[&hash!("msg_enemy_name")].clone(),
-            msg_npc_name: map[&hash!("msg_npc_name")].clone(),
-            msg_btl_arts_name: map[&hash!("msg_btl_arts_name")].clone(),
-            msg_btl_arts_en_name: map[&hash!("msg_btl_arts_en_name")].clone(),
-            msg_btl_skill_name: map[&hash!("msg_btl_skill_name")].clone(),
-            msg_item_accessory: map[&hash!("msg_item_accessory")].clone(),
-            msg_item_collection: map[&hash!("msg_item_collection")].clone(),
+            msg_enemy_name: map[&const_hash!("msg_enemy_name")].clone(),
+            msg_npc_name: map[&const_hash!("msg_npc_name")].clone(),
+            msg_btl_arts_name: map[&const_hash!("msg_btl_arts_name")].clone(),
+            msg_btl_arts_en_name: map[&const_hash!("msg_btl_arts_en_name")].clone(),
+            msg_btl_skill_name: map[&const_hash!("msg_btl_skill_name")].clone(),
+            msg_item_accessory: map[&const_hash!("msg_item_accessory")].clone(),
+            msg_item_collection: map[&const_hash!("msg_item_collection")].clone(),
 
             sp_unique_levelups,
             item_tables,
@@ -212,13 +212,13 @@ impl Tables {
         }
         let table = table.or_else(|| Some(&self.item_tables[left]))?;
         let item_row = table.item_table.get_row(id as usize)?;
-        let name_idx = item_row.get_int(hash!("Name"));
+        let name_idx = item_row.get_int(const_hash!("Name"));
         let item_name = table
             .msg_table
             .as_ref()?
             .get_row(name_idx as usize)?
             .get_name()?;
-        let rarity = Rarity::try_from(item_row.get_int(hash!("Rarity")) as u16).unwrap();
+        let rarity = Rarity::try_from(item_row.get_int(const_hash!("Rarity")) as u16).unwrap();
         Some((item_name, rarity))
     }
 }
@@ -246,7 +246,7 @@ impl<'r> BdatInt for RowRef<'r> {
 
 impl<'r> BdatName<'r> for RowRef<'r> {
     fn get_name(&self) -> Option<&'r str> {
-        match self.get(hash!("name"))?.as_single()? {
+        match self.get(const_hash!("name"))?.as_single()? {
             Value::String(s) => Some(s.as_str()),
             _ => panic!("invalid name type"),
         }

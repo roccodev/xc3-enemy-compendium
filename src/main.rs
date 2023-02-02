@@ -27,6 +27,13 @@ macro_rules! hash {
     };
 }
 
+macro_rules! const_hash {
+    ($name:literal) => {{
+        const HASH: u32 = ::bdat::hash::murmur3_str($name);
+        ::bdat::Label::Hash(HASH)
+    }};
+}
+
 mod ai;
 pub(crate) mod arts;
 mod drops;
@@ -71,7 +78,11 @@ struct Args {
 
     /// Generate map images for enemy locations
     /// (requires Python and PIL, as well as a full
-    /// game dump)
+    /// game dump).
+    ///
+    /// NOTE: This will re-generate images, even if they're
+    /// already saved. If you've generated images in the past
+    /// and don't want to update them, you can omit this option.
     #[arg(long)]
     images: bool,
 }
