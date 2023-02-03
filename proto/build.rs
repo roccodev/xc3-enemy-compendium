@@ -23,7 +23,6 @@ fn main() {
         .file("schema/drops.capnp")
         .file("schema/effect.capnp")
         .file("schema/enemy.capnp")
-        .file("schema/map.capnp")
         .file("schema/main.capnp")
         .default_parent_module(vec!["proto".into()])
         .output_path("src/proto")

@@ -23,7 +23,6 @@ pub mod drops_capnp;
 pub mod effect_capnp;
 pub mod enemy_capnp;
 pub mod main_capnp;
-pub mod map_capnp;
 
 impl Display for enemy_capnp::EnemyType {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

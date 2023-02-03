@@ -74,7 +74,7 @@ macro_rules! convert_table {
 struct Args {
     /// The directory with the dumped game files
     #[arg(global = true)]
-    game_dir: String,
+    game_dir: Option<String>,
 
     /// Generate map images for enemy locations
     /// (requires Python and PIL, as well as a full
@@ -90,7 +90,7 @@ struct Args {
 fn main() {
     let args = Args::parse();
 
-    let bdats = Tables::load(&args.game_dir).unwrap();
+    let bdats = Tables::load(&args.game_dir.unwrap()).unwrap();
     let mut builder = capnp::message::Builder::new_default();
     let mut package = builder.init_root::<proto::main_capnp::package::Builder>();
 

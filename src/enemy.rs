@@ -27,7 +27,8 @@ use proto::enemy_capnp::EnemyType;
 
 impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
     fn from_bdat(&mut self, bdat: &TableRow) -> Result<()> {
-        self.set_fld_id(bdat.row_id.try_into().unwrap());
+        let fld_id = bdat.row_id.try_into().unwrap();
+        self.set_fld_id(fld_id);
         let level = bdat
             .get(const_hash!("Level"))
             .into_integer()
@@ -55,8 +56,39 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
             .chain((1..=lev_plus).into_iter())
             .map(|diff| level + diff)
             .collect::<Vec<_>>();
+
+        let locations = bdat
+            .tables
+            .enemy_locations
+            .get(&fld_id)
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>();
+        let mut builder = self.reborrow().init_locations(locations.len() as u32);
+        let mut levels_to_add = vec![];
+        for (i, loc) in locations.into_iter().enumerate() {
+            let mut builder = builder.reborrow().get(i as u32);
+            builder.set_map(&loc.region_name.as_ref().unwrap());
+            if let Some(loc_name) = loc.location_name.as_ref() {
+                builder.set_location(&loc_name);
+            }
+            builder.set_x(loc.coords.0);
+            builder.set_y(loc.coords.1);
+            builder.set_z(loc.coords.2);
+            builder.set_elite(loc.elite);
+
+            if loc.level_correction != 0 {
+                levels_to_add.push(level.wrapping_add_signed(loc.level_correction));
+                for level in &extra_levels {
+                    levels_to_add.push(level.wrapping_add_signed(loc.level_correction));
+                }
+            }
+        }
+        extra_levels.append(&mut levels_to_add);
+
         if !extra_levels.is_empty() {
             extra_levels.sort();
+            extra_levels.dedup();
             self.reborrow()
                 .init_extra_levels(extra_levels.len() as u32)
                 .as_slice()

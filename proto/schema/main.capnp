@@ -5,7 +5,6 @@ using Arts = import "arts.capnp";
 using Drops = import "drops.capnp";
 using Ai = import "ai.capnp";
 using Effects = import "effect.capnp";
-using Maps = import "map.capnp";
 
 struct Package {
     enemies @0 : List(Enemies.Enemy);

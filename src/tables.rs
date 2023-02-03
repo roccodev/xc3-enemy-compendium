@@ -17,9 +17,12 @@
 
 use bdat::{io::SwitchBdatFile, Label, RawTable, RowRef, Value};
 use proto::drops_capnp::Rarity;
-use std::{cmp::Ordering, collections::HashMap, fs::File, path::Path, rc::Rc};
+use std::{cmp::Ordering, collections::HashMap, fs::File, io::BufReader, path::Path, rc::Rc};
 
-use crate::error::Result;
+use crate::{
+    error::Result,
+    map::{EnemyLocation, MapList},
+};
 
 pub type TablesPtr = Rc<Tables>;
 
@@ -47,6 +50,11 @@ pub struct Tables {
     pub btl_enemy_drop_material: RawTable,
     pub btl_enemy_drop_appoint: RawTable,
     pub enemy_drop_params: RawTable,
+    pub mnu_map_info: RawTable,
+    sys_gimmick_location: RawTable,
+    sys_gimmick_location_dlc: Option<RawTable>,
+    pub sys_map_list: RawTable,
+    pub rsc_map_file: RawTable,
 
     pub msg_enemy_name: RawTable,
     pub msg_npc_name: RawTable,
@@ -55,9 +63,12 @@ pub struct Tables {
     pub msg_btl_skill_name: RawTable,
     pub msg_item_accessory: RawTable,
     pub msg_item_collection: RawTable,
+    pub msg_location_name: RawTable,
 
     pub sp_unique_levelups: HashMap<u32, Vec<u16>>,
     item_tables: Vec<ItemTable>,
+    pub map_list: MapList,
+    pub enemy_locations: HashMap<u32, Vec<EnemyLocation>>,
 }
 
 pub struct TableRow<'t> {
@@ -78,30 +89,37 @@ pub trait BdatInt {
     fn get_int(&self, label: Label) -> u32;
 }
 
+const BDAT_FILES: [&str; 9] = [
+    // data BDATs
+    "btl",
+    "fld",
+    "sys",
+    "map",
+    "mnu",
+    "prg",
+    // language BDATs
+    "gb/game/system",
+    "gb/game/battle",
+    "gb/game/menu",
+];
+
 impl Tables {
     pub fn load<P: AsRef<Path>>(base_dir: P) -> bdat::error::Result<Rc<Self>> {
-        let base_dir = base_dir.as_ref();
-        // TODO buffered, also declare file list as static and get tables at the end
-        let mut btl = SwitchBdatFile::new_read(File::open(base_dir.join("btl.bdat"))?)?;
-        let mut fld = SwitchBdatFile::new_read(File::open(base_dir.join("fld.bdat"))?)?;
-        let mut sys = SwitchBdatFile::new_read(File::open(base_dir.join("sys.bdat"))?)?;
-        let mut names =
-            SwitchBdatFile::new_read(File::open(base_dir.join("gb/game/system.bdat"))?)?;
-        let mut btl_names =
-            SwitchBdatFile::new_read(File::open(base_dir.join("gb/game/battle.bdat"))?)?;
+        let base_dir = base_dir.as_ref().join("bdat");
+        let mut tables = vec![];
 
-        let mut tables = btl.get_tables()?;
-        tables.append(&mut fld.get_tables()?);
-        tables.append(&mut sys.get_tables()?);
-        tables.append(&mut names.get_tables()?);
-        tables.append(&mut btl_names.get_tables()?);
+        for path in BDAT_FILES {
+            let reader = BufReader::new(File::open(base_dir.join(format!("{path}.bdat")))?);
+            let mut bdat = SwitchBdatFile::new_read(reader)?;
+            tables.append(&mut bdat.get_tables()?);
+        }
 
-        let map: HashMap<Label, RawTable> = tables
+        let mut map: HashMap<Label, RawTable> = tables
             .into_iter()
             .map(|t| (t.name().unwrap().clone(), t))
             .collect();
 
-        let sp_unique = &map[&const_hash!("BTL_SpUnique")];
+        let sp_unique = &map.remove(&const_hash!("BTL_SpUnique")).unwrap();
         let sp_unique_levelups = (1..=sp_unique.row_count())
             .map(|row| {
                 let row = sp_unique.row(row);
@@ -139,7 +157,7 @@ impl Tables {
         ]
         .into_iter()
         .map(|name| {
-            let item_table = map[&hash!(&format!("ITM_{name}"))].clone();
+            let item_table = map.remove(&hash!(&format!("ITM_{name}"))).unwrap();
             let msg_table = map
                 .get(&hash!(&format!("msg_item_{}", name.to_lowercase())))
                 .cloned();
@@ -152,36 +170,48 @@ impl Tables {
         .collect::<Vec<_>>();
         item_tables.sort_by_key(|t| t.min_id);
 
-        let tables = Tables {
-            fld_enemy_data: map[&const_hash!("FLD_EnemyData")].clone(),
-            fld_npc_list: map[&const_hash!("FLD_NpcList")].clone(),
-            fld_npc_resource: map[&const_hash!("FLD_NpcResource")].clone(),
-            btl_enemy: map[&const_hash!("BTL_Enemy")].clone(),
-            btl_enhance: map[&const_hash!("BTL_Enhance")].clone(),
-            btl_enhance_eff: map[&const_hash!("BTL_EnhanceEff")].clone(),
-            btl_arts_en: map[&const_hash!("BTL_Arts_En")].clone(),
-            btl_arts_pc: map[&const_hash!("BTL_Arts_PC")].clone(),
-            btl_skill_pc: map[&const_hash!("BTL_Skill_PC")].clone(),
-            btl_stance: map[&const_hash!("BTL_Stance")].clone(),
-            btl_enemy_ai: map[&const_hash!("BTL_EnemyAi")].clone(),
-            btl_en_param_table: map[&const_hash!("BTL_EnParamTable")].clone(),
-            btl_grow: map[&const_hash!("BTL_Grow")].clone(),
-            btl_enemy_drop_normal: map[&const_hash!("BTL_EnemyDrop_Normal")].clone(),
-            btl_enemy_drop_material: map[&const_hash!("BTL_EnemyDrop_Material")].clone(),
-            btl_enemy_drop_appoint: map[&const_hash!("BTL_EnemyDrop_Appoint")].clone(),
-            enemy_drop_params: map[&Label::Hash(0x152F4D70)].clone(),
+        let mut tables = Tables {
+            fld_enemy_data: map.remove(&const_hash!("FLD_EnemyData")).unwrap(),
+            fld_npc_list: map.remove(&const_hash!("FLD_NpcList")).unwrap(),
+            fld_npc_resource: map.remove(&const_hash!("FLD_NpcResource")).unwrap(),
+            btl_enemy: map.remove(&const_hash!("BTL_Enemy")).unwrap(),
+            btl_enhance: map.remove(&const_hash!("BTL_Enhance")).unwrap(),
+            btl_enhance_eff: map.remove(&const_hash!("BTL_EnhanceEff")).unwrap(),
+            btl_arts_en: map.remove(&const_hash!("BTL_Arts_En")).unwrap(),
+            btl_arts_pc: map.remove(&const_hash!("BTL_Arts_PC")).unwrap(),
+            btl_skill_pc: map.remove(&const_hash!("BTL_Skill_PC")).unwrap(),
+            btl_stance: map.remove(&const_hash!("BTL_Stance")).unwrap(),
+            btl_enemy_ai: map.remove(&const_hash!("BTL_EnemyAi")).unwrap(),
+            btl_en_param_table: map.remove(&const_hash!("BTL_EnParamTable")).unwrap(),
+            btl_grow: map.remove(&const_hash!("BTL_Grow")).unwrap(),
+            btl_enemy_drop_normal: map.remove(&const_hash!("BTL_EnemyDrop_Normal")).unwrap(),
+            btl_enemy_drop_material: map.remove(&const_hash!("BTL_EnemyDrop_Material")).unwrap(),
+            btl_enemy_drop_appoint: map.remove(&const_hash!("BTL_EnemyDrop_Appoint")).unwrap(),
+            enemy_drop_params: map.remove(&Label::Hash(0x152F4D70)).unwrap(),
+            mnu_map_info: map.remove(&const_hash!("MNU_MapInfo")).unwrap(),
+            sys_map_list: map.remove(&const_hash!("SYS_MapList")).unwrap(),
+            sys_gimmick_location_dlc: map.remove(&Label::Hash(0x4CECED20)),
+            sys_gimmick_location: map.remove(&const_hash!("SYS_GimmickLocation")).unwrap(),
+            rsc_map_file: map.remove(&const_hash!("RSC_MapFile")).unwrap(),
 
-            msg_enemy_name: map[&const_hash!("msg_enemy_name")].clone(),
-            msg_npc_name: map[&const_hash!("msg_npc_name")].clone(),
-            msg_btl_arts_name: map[&const_hash!("msg_btl_arts_name")].clone(),
-            msg_btl_arts_en_name: map[&const_hash!("msg_btl_arts_en_name")].clone(),
-            msg_btl_skill_name: map[&const_hash!("msg_btl_skill_name")].clone(),
-            msg_item_accessory: map[&const_hash!("msg_item_accessory")].clone(),
-            msg_item_collection: map[&const_hash!("msg_item_collection")].clone(),
+            msg_enemy_name: map.remove(&const_hash!("msg_enemy_name")).unwrap(),
+            msg_npc_name: map.remove(&const_hash!("msg_npc_name")).unwrap(),
+            msg_btl_arts_name: map.remove(&const_hash!("msg_btl_arts_name")).unwrap(),
+            msg_btl_arts_en_name: map.remove(&const_hash!("msg_btl_arts_en_name")).unwrap(),
+            msg_btl_skill_name: map.remove(&const_hash!("msg_btl_skill_name")).unwrap(),
+            msg_item_accessory: map.remove(&const_hash!("msg_item_accessory")).unwrap(),
+            msg_item_collection: map.remove(&const_hash!("msg_item_collection")).unwrap(),
+            msg_location_name: map.remove(&const_hash!("msg_location_name")).unwrap(),
 
             sp_unique_levelups,
             item_tables,
+            map_list: Default::default(),
+            enemy_locations: Default::default(),
         };
+
+        let map_list = MapList::populate(&mut map, &tables);
+        tables.map_list = map_list;
+        tables.enemy_locations = crate::map::get_enemy_locations(&tables);
 
         Ok(Rc::new(tables))
     }
@@ -221,11 +251,16 @@ impl Tables {
         let rarity = Rarity::try_from(item_row.get_int(const_hash!("Rarity")) as u16).unwrap();
         Some((item_name, rarity))
     }
+
+    pub fn get_gimmick_location_table(&self) -> &RawTable {
+        self.sys_gimmick_location_dlc
+            .as_ref()
+            .unwrap_or(&self.sys_gimmick_location)
+    }
 }
 
 impl<'t> TableRow<'t> {
     pub fn new(tables: &TablesPtr, row: RowRef<'t>) -> Self {
-        // TODO get idx from RowRef
         Self {
             tables: tables.clone(),
             row_id: row.id(),

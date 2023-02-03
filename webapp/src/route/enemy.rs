@@ -3,7 +3,7 @@ use crate::data::{
     DropTableAccessor, EnemyAccessor,
 };
 use proto::enemy_capnp::enemy;
-use std::borrow::Cow;
+use std::{borrow::Cow, collections::HashSet};
 use wasm_bindgen::JsCast;
 use web_sys::{EventTarget, HtmlSelectElement};
 use yew::prelude::*;
@@ -23,8 +23,8 @@ struct EnemyProps {
 }
 
 #[derive(Properties, PartialEq)]
-struct TableListProps {
-    entries: Vec<(AttrValue, AttrValue)>,
+struct TableListProps<V: Into<Html> + PartialEq> {
+    entries: Vec<(AttrValue, V)>,
 }
 
 #[function_component]
@@ -152,13 +152,13 @@ fn EnemyStats(props: &EnemyProps) -> Html {
         <div class="card w-100 mb-3">
             <div class="card-header">{"Stats"}</div>
             <div class="card-body">
-                <TableListGroup entries={stats} />
+                <TableListGroup<AttrValue> entries={stats} />
             </div>
         </div>
         <div class="card w-100 mb-3">
             <div class="card-header">{"Resistances"}</div>
             <div class="card-body">
-                <TableListGroup entries={resists} />
+                <TableListGroup<AttrValue> entries={resists} />
             </div>
         </div>
         <div class="card w-100 mb-3">
@@ -218,8 +218,28 @@ fn EnemyFieldData(props: &EnemyProps) -> Html {
     let drops = props.enemy.get_drop_table(props.level).unwrap();
     // Location, XP/Gold drops,
     let location = vec![
-        ("Region".into(), "N/A".into()),
-        ("Location".into(), "N/A".into()),
+        (
+            "Region".into(),
+            get_location_display(
+                props
+                    .enemy
+                    .get_locations()
+                    .unwrap()
+                    .into_iter()
+                    .map(|l| l.get_map().unwrap()),
+            ),
+        ),
+        (
+            "Location".into(),
+            get_location_display(
+                props
+                    .enemy
+                    .get_locations()
+                    .unwrap()
+                    .into_iter()
+                    .map(|l| l.get_location().unwrap()),
+            ),
+        ),
     ];
     let drops = [
         (
@@ -237,7 +257,7 @@ fn EnemyFieldData(props: &EnemyProps) -> Html {
                     <div class="card-header">
                         {"Location"}
                     </div>
-                    <TableListGroup entries={location} />
+                    <TableListGroup<Html> entries={location} />
                 </div>
             </div>
             <div class="col">
@@ -245,7 +265,7 @@ fn EnemyFieldData(props: &EnemyProps) -> Html {
                     <div class="card-header">
                         {"Drops"}
                     </div>
-                    <TableListGroup entries={drops.iter().take(2).cloned().collect::<Vec<_>>()} />
+                    <TableListGroup<AttrValue> entries={drops.iter().take(2).cloned().collect::<Vec<_>>()} />
                 </div>
             </div>
             <div class="col">
@@ -253,7 +273,7 @@ fn EnemyFieldData(props: &EnemyProps) -> Html {
                     <div class="card-header">
                         {"Drops"}
                     </div>
-                    <TableListGroup entries={drops.iter().skip(2).cloned().collect::<Vec<_>>()} />
+                    <TableListGroup<AttrValue> entries={drops.iter().skip(2).cloned().collect::<Vec<_>>()} />
                 </div>
             </div>
         </div>
@@ -337,7 +357,7 @@ fn EnemyItemDrops(props: &EnemyProps) -> Html {
 }
 
 #[function_component]
-fn TableListGroup(props: &TableListProps) -> Html {
+fn TableListGroup<V: Into<Html> + PartialEq + Clone>(props: &TableListProps<V>) -> Html {
     let entries = props
         .entries
         .iter()
@@ -346,7 +366,7 @@ fn TableListGroup(props: &TableListProps) -> Html {
                 <li class="list-group-item" key={&**name}>
                     <div class="d-flex w-100 justify-content-between">
                         <span class="text-muted">{name}</span>
-                        <span>{value}</span>
+                        <span>{value.clone().into()}</span>
                     </div>
                 </li>
             }
@@ -362,5 +382,28 @@ fn TableListGroup(props: &TableListProps) -> Html {
 impl PartialEq for EnemyProps {
     fn eq(&self, other: &Self) -> bool {
         self.enemy.get_fld_id() == other.enemy.get_fld_id() && self.level == other.level
+    }
+}
+
+fn get_location_display<'a>(iter: impl Iterator<Item = &'a str>) -> Html {
+    let mut unique = iter.filter(|s| !s.is_empty()).collect::<Vec<_>>();
+    unique.sort_unstable();
+    unique.dedup();
+    match (unique.first(), unique.len()) {
+        (Some(first), 1) => {
+            html!(<>{first}</>)
+        }
+        (Some(first), len) => {
+            html! {
+                <>
+                    <span>{first}</span>
+                    <span class="text-muted" title={unique.iter().skip(1).enumerate().fold(String::new(),
+                        |st, (i, name)| if i == 0 {name.to_string()} else { format!("{st}, {name}")})}>
+                        {format!("+{}", len - 1)}
+                    </span>
+                </>
+            }
+        }
+        (None, _) => html!(<>{"N/A"}</>),
     }
 }

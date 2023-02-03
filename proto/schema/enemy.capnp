@@ -40,6 +40,7 @@ struct Enemy {
     dropTables @18 : Drops.EnemyDropTables;
     # Whether the enemy is affected by level differences
     hasLvRev @19 : Bool;
+    locations @20 : List(EnemyLocation);
 }
 
 struct EnemyStats {
@@ -75,4 +76,13 @@ enum EnemyType {
     normal @0;
     boss @1;
     unique @2;
+}
+
+struct EnemyLocation {
+    map @0 : Text;
+    location @1 : Text;
+    x @2 : Float32;
+    y @3 : Float32;
+    z @4 : Float32;
+    elite @5 : Bool;
 }
