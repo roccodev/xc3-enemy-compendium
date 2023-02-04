@@ -1,25 +1,8 @@
-// Getting enemy locations:
-// - Find enemy gimmicks in SYS_GimmickLocation
-// - Get map name from SYS_MapList
-// - Get location name from maXXa_GMK_Location
-// - Get enemies from maXXa_GMK_EnemyPop
-
-// 6C50B44E 	 -> GMK_Location -> LocationName
-// or 6C50B44E 	 -> SYS_GimmickLocation#GimmickID -> 6C50B44E 	 -> GMK_Location ...
-// 4CECED20 instead of SYS_GimmickLocation for DLC
-
-// ma25a_XX_GMK_EnemyPop iterate XX to list challenge battle enemies
-
-// Map minimap:
-// Scale 1 (bdat scale_max) then relative coords
-
+use crate::tables::{BdatInt, BdatName, Tables};
+use bdat::{hash::PreHashedMap, Label, RawTable};
 use std::{collections::HashMap, rc::Rc};
 
-use bdat::{hash::PreHashedMap, Label, RawTable};
-
-use crate::tables::{BdatInt, BdatName, Tables};
-
-mod images;
+pub mod images;
 
 #[derive(Default)]
 pub struct MapList {
@@ -36,6 +19,7 @@ pub struct EnemyLocation {
     pub region_name: Option<Rc<str>>,
     pub location_name: Option<Rc<str>>,
     pub elite: bool,
+    pub map_id: u32,
 }
 
 #[derive(Debug)]
@@ -167,6 +151,7 @@ pub fn get_enemy_locations(tables: &Tables) -> HashMap<u32, Vec<EnemyLocation>> 
                 count: enemy_gimmick.get_int(columns.count.clone()),
                 level_correction: enemy_gimmick.get_int(columns.level_correction.clone()) as i16,
                 elite: enemy_gimmick.get_int(columns.elite.clone()) == 1,
+                map_id,
             };
             enemy_map.entry(enemy_id).or_default().push(location);
         }

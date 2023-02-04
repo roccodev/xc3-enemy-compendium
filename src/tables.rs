@@ -21,7 +21,7 @@ use std::{cmp::Ordering, collections::HashMap, fs::File, io::BufReader, path::Pa
 
 use crate::{
     error::Result,
-    map::{EnemyLocation, MapList},
+    map::{images::MapImageList, EnemyLocation, MapList},
 };
 
 pub type TablesPtr = Rc<Tables>;
@@ -69,6 +69,7 @@ pub struct Tables {
     item_tables: Vec<ItemTable>,
     pub map_list: MapList,
     pub enemy_locations: HashMap<u32, Vec<EnemyLocation>>,
+    pub map_images: MapImageList,
 }
 
 pub struct TableRow<'t> {
@@ -104,8 +105,12 @@ const BDAT_FILES: [&str; 9] = [
 ];
 
 impl Tables {
-    pub fn load<P: AsRef<Path>>(base_dir: P) -> bdat::error::Result<Rc<Self>> {
-        let base_dir = base_dir.as_ref().join("bdat");
+    pub fn load(
+        game_dir: impl AsRef<Path>,
+        dist_dir: impl AsRef<Path>,
+        rebuild_images: bool,
+    ) -> bdat::error::Result<Rc<Self>> {
+        let base_dir = game_dir.as_ref().join("bdat");
         let mut tables = vec![];
 
         for path in BDAT_FILES {
@@ -207,11 +212,18 @@ impl Tables {
             item_tables,
             map_list: Default::default(),
             enemy_locations: Default::default(),
+            map_images: MapImageList::default(),
         };
 
         let map_list = MapList::populate(&mut map, &tables);
         tables.map_list = map_list;
         tables.enemy_locations = crate::map::get_enemy_locations(&tables);
+        tables.map_images = MapImageList::load(
+            game_dir.as_ref(),
+            dist_dir.as_ref(),
+            &tables,
+            rebuild_images,
+        );
 
         Ok(Rc::new(tables))
     }

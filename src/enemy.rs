@@ -72,9 +72,15 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
             if let Some(loc_name) = loc.location_name.as_ref() {
                 builder.set_location(&loc_name);
             }
-            builder.set_x(loc.coords.0);
-            builder.set_y(loc.coords.1);
-            builder.set_z(loc.coords.2);
+            if let Some(img_coords) = bdat
+                .tables
+                .map_images
+                .get_image_coords(loc.map_id, loc.coords)
+            {
+                builder.set_x(img_coords.x);
+                builder.set_z(img_coords.z);
+                builder.set_img_file(&img_coords.file_name);
+            }
             builder.set_elite(loc.elite);
 
             if loc.level_correction != 0 {

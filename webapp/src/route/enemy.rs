@@ -216,6 +216,10 @@ fn EnemyAiProfiles(props: &EnemyProps) -> Html {
 #[function_component]
 fn EnemyFieldData(props: &EnemyProps) -> Html {
     let drops = props.enemy.get_drop_table(props.level).unwrap();
+    for loc in props.enemy.get_locations().unwrap().iter() {
+        log::info!("{} {}", loc.get_x(), loc.get_z());
+    }
+
     // Location, XP/Gold drops,
     let location = vec![
         (

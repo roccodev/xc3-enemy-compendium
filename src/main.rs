@@ -89,8 +89,9 @@ struct Args {
 
 fn main() {
     let args = Args::parse();
+    let out_dir = Path::new("webapp/dist");
 
-    let bdats = Tables::load(&args.game_dir.unwrap()).unwrap();
+    let bdats = Tables::load(&args.game_dir.unwrap(), &out_dir, args.images).unwrap();
     let mut builder = capnp::message::Builder::new_default();
     let mut package = builder.init_root::<proto::main_capnp::package::Builder>();
 
@@ -98,8 +99,6 @@ fn main() {
     convert_table!(package, bdats, btl_arts_en, arts);
     convert_table!(package, bdats, btl_enemy_ai, ai_profiles);
     convert_table!(package, bdats, btl_en_param_table, level_base_stats);
-
-    let out_dir = Path::new("webapp/dist");
 
     //let mut enemy_map = package.init_enemy_map().init_entries(enemy_len);
     //enemy_map.try_get(0).unwrap().from_bdat(bdat);
