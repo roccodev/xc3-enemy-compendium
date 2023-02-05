@@ -94,6 +94,8 @@ impl MapImageList {
     fn extract_images(tables: &Tables, game_dir: &Path, out_dir: &Path) -> Self {
         let mut map_images: HashMap<u32, Vec<ImageMetadata>> = HashMap::new();
         let level_regex = Regex::new("(.+)_(\\d+)").unwrap();
+        let rescale = 2; // 1/2 TODO: make cli arg
+        let rescale_ratio = 1.0 / (rescale as f32);
         for map in tables.mnu_map_info.iter() {
             let map_id = map.get_int(const_hash!("LinkMapID"));
             let priority = map.get_int(const_hash!("level_priority"));
@@ -115,7 +117,7 @@ impl MapImageList {
             let child = Command::new("python")
                 .arg("genmap.py")
                 .arg("-r")
-                .arg("2") // 0.5x rescale
+                .arg(rescale.to_string()) // 0.5x rescale
                 .arg(game_dir)
                 .arg(map_name)
                 .arg(layer)
@@ -133,9 +135,11 @@ impl MapImageList {
                 bottom: output.layer.end,
                 scale_factor: (
                     output.dimensions.minimap.width as f32
-                        / (output.layer.end.0 - output.layer.start.0),
+                        / (output.layer.end.0 - output.layer.start.0)
+                        * rescale_ratio,
                     output.dimensions.minimap.height as f32
-                        / (output.layer.end.2 - output.layer.start.2),
+                        / (output.layer.end.2 - output.layer.start.2)
+                        * rescale_ratio,
                 ),
                 priority,
             });

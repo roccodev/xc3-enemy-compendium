@@ -21,6 +21,7 @@ use flate2::read::ZlibDecoder;
 pub use log::{debug, error, info, trace, warn};
 
 mod app;
+mod bootstrap;
 mod data;
 mod error;
 mod route;

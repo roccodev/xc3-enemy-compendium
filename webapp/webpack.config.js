@@ -22,7 +22,7 @@ module.exports = (env, argv) => {
     module: {
       rules: [
         {
-          test: /\.s[ac]ss$/i,
+          test: /\.(?:s[ac]ss|css)$/i,
           use: [
             'style-loader',
             'css-loader',
@@ -40,7 +40,7 @@ module.exports = (env, argv) => {
       new WasmPackPlugin({
         crateDirectory: ".",
         extraArgs: "--no-typescript",
-      })
+      }),
     ],
     watch: argv.mode !== 'production'
   };

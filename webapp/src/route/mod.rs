@@ -4,6 +4,7 @@ use yew_router::prelude::*;
 use yew_router::Routable;
 
 mod enemy;
+mod map;
 
 #[derive(Routable, Clone, PartialEq, Debug)]
 pub enum Routes {

@@ -2,11 +2,14 @@ use crate::data::{
     enemy::{ArtsProfileAccessor, StatsAccessor},
     DropTableAccessor, EnemyAccessor,
 };
+use image::Rgb;
 use proto::enemy_capnp::enemy;
 use std::{borrow::Cow, collections::HashSet};
 use wasm_bindgen::JsCast;
 use web_sys::{EventTarget, HtmlSelectElement};
 use yew::prelude::*;
+
+use super::map::{EnemyLocationViewer, Location};
 
 #[derive(Properties, PartialEq)]
 pub struct EnemyPageProps {
@@ -20,6 +23,8 @@ struct EnemyProps {
     level: u16,
     #[prop_or_default]
     level_callback: Callback<yew::Event>,
+    #[prop_or_default]
+    map_modal_callback: Callback<yew::MouseEvent>,
 }
 
 #[derive(Properties, PartialEq)]
@@ -32,6 +37,7 @@ pub fn EnemyPage(props: &EnemyPageProps) -> Html {
     let enemy = crate::get_data_storage().get_enemy_data(props.id).unwrap();
 
     let level_state = use_state(|| enemy.get_default_level());
+    let map_modal_state = use_state(|| false);
 
     let level_callback = {
         let level = level_state.clone();
@@ -45,16 +51,41 @@ pub fn EnemyPage(props: &EnemyPageProps) -> Html {
         })
     };
 
+    let map_callback = {
+        let modal = map_modal_state.clone();
+        Callback::from(move |_| {
+            modal.set(!*modal);
+        })
+    };
+
     let level = *level_state;
+    let map_modal_open = *map_modal_state;
+    let map_locations = enemy
+        .get_locations()
+        .unwrap()
+        .iter()
+        .filter(|loc| loc.has_img_file())
+        .map(|loc| Location {
+            file_name: loc.get_img_file().unwrap().into(),
+            img_x: loc.get_x(),
+            img_z: loc.get_z(),
+            color: if loc.get_elite() {
+                Rgb([0, 0, 255])
+            } else {
+                Rgb([0, 255, 0])
+            },
+        })
+        .collect::<Vec<_>>();
 
     html! {
         <>
+        <EnemyLocationViewer points={map_locations} open={map_modal_open} />
         <div class="row mb-3">
             <div class="col-3">
                 <EnemyOverview enemy={enemy} level={level} level_callback={level_callback} />
             </div>
             <div class="col-8">
-                <EnemyFieldData enemy={enemy} level={level} />
+                <EnemyFieldData enemy={enemy} level={level} map_modal_callback={map_callback} />
             </div>
         </div>
         <div class="row">
@@ -258,8 +289,9 @@ fn EnemyFieldData(props: &EnemyProps) -> Html {
         <div class="row">
             <div class="col">
                 <div class="card">
-                    <div class="card-header">
-                        {"Location"}
+                    <div class="card-header d-flex" style={"align-items: center;"}>
+                        <span class="flex-grow-1">{"Location"}</span>
+                        <button class="btn btn-outline-primary btn-sm" onclick={props.map_modal_callback.clone()}>{"Open map"}</button>
                     </div>
                     <TableListGroup<Html> entries={location} />
                 </div>
