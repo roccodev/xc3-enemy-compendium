@@ -67,6 +67,11 @@ pub fn EnemyPage(props: &EnemyPageProps) -> Html {
         .filter(|loc| loc.has_img_file())
         .map(|loc| Location {
             file_name: loc.get_img_file().unwrap().into(),
+            map_name: loc
+                .has_map()
+                .then(|| loc.get_map().ok())
+                .flatten()
+                .map(Into::into),
             img_x: loc.get_x(),
             img_z: loc.get_z(),
             color: if loc.get_elite() {
@@ -79,7 +84,7 @@ pub fn EnemyPage(props: &EnemyPageProps) -> Html {
 
     html! {
         <>
-        <EnemyLocationViewer points={map_locations} open={map_modal_open} />
+        <EnemyLocationViewer points={map_locations} open={map_modal_open} hide_callback={Callback::from(move |_| map_modal_state.set(false))} />
         <div class="row mb-3">
             <div class="col-3">
                 <EnemyOverview enemy={enemy} level={level} level_callback={level_callback} />
@@ -247,9 +252,6 @@ fn EnemyAiProfiles(props: &EnemyProps) -> Html {
 #[function_component]
 fn EnemyFieldData(props: &EnemyProps) -> Html {
     let drops = props.enemy.get_drop_table(props.level).unwrap();
-    for loc in props.enemy.get_locations().unwrap().iter() {
-        log::info!("{} {}", loc.get_x(), loc.get_z());
-    }
 
     // Location, XP/Gold drops,
     let location = vec![
