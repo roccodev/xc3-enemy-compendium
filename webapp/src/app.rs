@@ -45,9 +45,6 @@ fn Topbar() -> Html {
                         <li class="nav-item">
                             <Link<Routes> to={Routes::List} classes={classes!("nav-link")}>{"Enemy list"}</Link<Routes>>
                         </li>
-                        <li class="nav-item">
-                            <Link<Routes> to={Routes::Enemy {id: 1510}}>{"Test"}</Link<Routes>>
-                        </li>
                     </ul>
                     <span class="navbar-text me-2">
                         {"Data v. 1.2.1+DLC2"}

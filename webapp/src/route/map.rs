@@ -2,6 +2,7 @@ use std::{collections::HashMap, io::Cursor};
 
 use base64::{engine::general_purpose, write::EncoderWriter, Engine};
 use gloo_net::http::Request;
+use image::ImageFormat;
 use image::{io::Reader as ImageReader, GenericImage, ImageOutputFormat, Pixel, Rgb, Rgba};
 use wasm_bindgen::prelude::Closure;
 use wasm_bindgen::JsCast;
@@ -208,11 +209,9 @@ async fn load_image(
         .await
         .expect("error loading image");
     let bytes = req.binary().await.unwrap();
-    let mut img = ImageReader::new(Cursor::new(bytes))
-        .with_guessed_format()
-        .unwrap()
-        .decode()
-        .expect("image decode");
+    let mut img = ImageReader::new(Cursor::new(bytes));
+    img.set_format(ImageFormat::Png);
+    let mut img = img.decode().expect("image decode");
 
     for point in points {
         // Draw diamonds as points
@@ -220,7 +219,7 @@ async fn load_image(
         let center = (point.img_x, point.img_z);
 
         let mut z = 0;
-        for radius in (1..=7).rev() {
+        for radius in (1..=4).rev() {
             for x in center.0.saturating_sub(radius)..center.0.saturating_add(radius) {
                 img.put_pixel(x, center.1.saturating_add(z), color);
                 img.put_pixel(x, center.1.saturating_sub(z), color);

@@ -27,7 +27,8 @@ pub fn write_drop_tables(
     builder.set_no_reward(no_reward);
 
     let mut normal_rate = builder.reborrow().init_normal_rate();
-    normal_rate.set_rate(drop_params.get_int(const_hash!("NormalDropProb")) as f32 / 10.0);
+    let rate_int = drop_params.get_int(const_hash!("NormalDropProb"));
+    normal_rate.set_rate(rate_int as f32 / 10.0);
     normal_rate.set_qty_min(
         drop_params
             .get_int(const_hash!("NormalDropNumMin"))
@@ -40,8 +41,11 @@ pub fn write_drop_tables(
             .try_into()
             .unwrap(),
     );
+    let drops_accessory = rate_int != 0 && normal_rate.get_qty_min() > 0;
+
     let mut material_rate = builder.reborrow().init_material_rate();
-    material_rate.set_rate(drop_params.get_int(const_hash!("MaterialDropProb")) as f32 / 10.0);
+    let rate_int = drop_params.get_int(const_hash!("MaterialDropProb"));
+    material_rate.set_rate(rate_int as f32 / 10.0);
     material_rate.set_qty_min(
         drop_params
             .get_int(const_hash!("MaterialDropNumMin"))
@@ -54,6 +58,7 @@ pub fn write_drop_tables(
             .try_into()
             .unwrap(),
     );
+    let drops_material = rate_int != 0 && material_rate.get_qty_min() > 0;
 
     let mut tables = builder.reborrow().init_tables(levels.len() as u32);
 
@@ -66,6 +71,8 @@ pub fn write_drop_tables(
             enemy_row,
             &drop_params,
             no_reward,
+            drops_accessory,
+            drops_material,
             level,
             family,
         )
@@ -78,6 +85,8 @@ fn write_level_table(
     fld_enemy_data: &TableRow,
     drop_params: &RowRef,
     no_reward: bool,
+    drops_accessory: bool,
+    drops_material: bool,
     level: u16,
     family: u32,
 ) {
@@ -107,24 +116,32 @@ fn write_level_table(
     }
 
     let level = level as u32 + drop_params.get_int(const_hash!("DropLvRev"));
-    let (mut normal_drops, normal_rate, normal_lucky_rate) = parse_items(
-        bdat,
-        &bdat.btl_enemy_drop_normal,
-        ItemType::Accessory,
-        None,
-        level,
-    );
+    let (mut normal_drops, normal_rate, normal_lucky_rate) = if drops_accessory {
+        parse_items(
+            bdat,
+            &bdat.btl_enemy_drop_normal,
+            ItemType::Accessory,
+            None,
+            level,
+        )
+    } else {
+        (vec![], 0.0, 0.0)
+    };
     for item in &mut normal_drops {
         item.rate = item.rate / normal_rate * 100.0;
         item.lucky_rate = item.lucky_rate / normal_lucky_rate * 100.0;
     }
-    let (mut material_drops, material_rate, material_lucky_rate) = parse_items(
-        bdat,
-        &bdat.btl_enemy_drop_material,
-        ItemType::Material,
-        Some(family),
-        level,
-    );
+    let (mut material_drops, material_rate, material_lucky_rate) = if drops_material {
+        parse_items(
+            bdat,
+            &bdat.btl_enemy_drop_material,
+            ItemType::Material,
+            Some(family),
+            level,
+        )
+    } else {
+        (vec![], 0.0, 0.0)
+    };
     for item in &mut material_drops {
         item.rate = item.rate / material_rate * 100.0;
         item.lucky_rate = item.lucky_rate / material_lucky_rate * 100.0;
