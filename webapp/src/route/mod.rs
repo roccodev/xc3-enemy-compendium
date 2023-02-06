@@ -12,6 +12,8 @@ pub enum Routes {
     Home,
     #[at("/:id")]
     Enemy { id: u32 },
+    #[at("/enemies")]
+    List,
     #[not_found]
     #[at("/not-found")]
     NotFound,
@@ -23,6 +25,9 @@ pub fn router(routes: Routes) -> Html {
         Routes::Enemy { id } => html! {
             <EnemyPage id={id} />
         },
+        Routes::List => {
+            html!(<></>)
+        }
         Routes::NotFound => html! { <h1>{ "Not found." }</h1> },
     }
 }

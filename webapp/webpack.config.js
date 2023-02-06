@@ -1,6 +1,7 @@
 const path = require('path');
 const WasmPackPlugin = require('@wasm-tool/wasm-pack-plugin');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
+const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 
 const distPath = path.resolve(__dirname, "dist");
 module.exports = (env, argv) => {
@@ -24,9 +25,15 @@ module.exports = (env, argv) => {
         {
           test: /\.(?:s[ac]ss|css)$/i,
           use: [
-            'style-loader',
-            'css-loader',
-            'sass-loader',
+            {
+              loader: MiniCssExtractPlugin.loader
+            },
+            {
+              loader: 'css-loader'
+            },
+            {
+              loader: 'sass-loader'
+            }
           ],
         },
       ],
@@ -41,6 +48,7 @@ module.exports = (env, argv) => {
         crateDirectory: ".",
         extraArgs: "--no-typescript",
       }),
+      new MiniCssExtractPlugin()
     ],
     watch: argv.mode !== 'production'
   };

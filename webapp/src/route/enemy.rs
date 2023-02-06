@@ -35,9 +35,8 @@ struct TableListProps<V: Into<Html> + PartialEq> {
 #[function_component]
 pub fn EnemyPage(props: &EnemyPageProps) -> Html {
     let enemy = crate::get_data_storage().get_enemy_data(props.id).unwrap();
-
-    let level_state = use_state(|| enemy.get_default_level());
-    let map_modal_state = use_state(|| false);
+    let level_state = use_state_eq(|| (enemy.get_fld_id(), enemy.get_default_level()));
+    let map_modal_state = use_state_eq(|| false);
 
     let level_callback = {
         let level = level_state.clone();
@@ -46,7 +45,7 @@ pub fn EnemyPage(props: &EnemyPageProps) -> Html {
             let select = target.and_then(|t| t.dyn_into::<HtmlSelectElement>().ok());
 
             if let Some(select) = select {
-                level.set(select.value().parse::<u16>().unwrap());
+                level.set((level.0, select.value().parse::<u16>().unwrap()));
             }
         })
     };
@@ -58,7 +57,12 @@ pub fn EnemyPage(props: &EnemyPageProps) -> Html {
         })
     };
 
-    let level = *level_state;
+    let (old_id, level) = *level_state;
+    if old_id != enemy.get_fld_id() {
+        // For some reason, Yew (or yew-router) doesn't reset state when the page props change
+        level_state.set((enemy.get_fld_id(), enemy.get_default_level()));
+        return html!(<></>);
+    }
     let map_modal_open = *map_modal_state;
     let map_locations = enemy
         .get_locations()

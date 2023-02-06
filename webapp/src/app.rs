@@ -15,7 +15,6 @@
 // You should have received a copy of the GNU General Public License
 // along with xc3-enemy-compendium.  If not, see <http://www.gnu.org/licenses/>.
 
-use crate::data::EnemyAccessor;
 use crate::route::Routes;
 use yew::prelude::*;
 use yew_router::prelude::*;
@@ -37,14 +36,17 @@ fn Topbar() -> Html {
     html! {
         <nav class="navbar navbar-expand-lg bg-body-tertiary">
             <div class="container-fluid">
-                <a class="navbar-brand" href="#">{"XC3 Enemy Compendium"}</a>
+                <Link<Routes> to={Routes::Home} classes={classes!("navbar-brand")}>{"XC3 Enemy Compendium"}</Link<Routes>>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="collapse navbar-collapse" id="navbarSupportedContent">
                     <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                         <li class="nav-item">
-                            <a class="nav-link" href="/enemies">{"Enemy list"}</a>
+                            <Link<Routes> to={Routes::List} classes={classes!("nav-link")}>{"Enemy list"}</Link<Routes>>
+                        </li>
+                        <li class="nav-item">
+                            <Link<Routes> to={Routes::Enemy {id: 1510}}>{"Test"}</Link<Routes>>
                         </li>
                     </ul>
                     <span class="navbar-text me-2">

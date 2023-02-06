@@ -17,10 +17,12 @@
 
 use std::borrow::{Borrow, Cow};
 
+use crate::route::Routes;
 use proto::capnp;
 use proto::capnp::serialize::NoAllocSliceSegments;
 use proto::main_capnp::package;
 use yew::{html, Html};
+use yew_router::components::Link;
 
 use crate::error::Result;
 
@@ -84,7 +86,7 @@ impl<'b> DataStorage<'b> {
 impl<'b> From<ArtLink<'b>> for Html {
     fn from(value: ArtLink<'b>) -> Self {
         html! {
-            <a href="#">{value.0.name}</a>
+            <a href={format!("#Art_{}", value.0.id)}>{value.0.name}</a>
         }
     }
 }
@@ -92,7 +94,7 @@ impl<'b> From<ArtLink<'b>> for Html {
 impl<'b> From<EnemyLink<'b>> for Html {
     fn from(value: EnemyLink<'b>) -> Self {
         html! {
-            <a href={format!("/{}", value.0.id)}>{value.0.name}</a>
+            <Link<Routes> to={Routes::Enemy { id: value.0.id }}>{value.0.name}</Link<Routes>>
         }
     }
 }

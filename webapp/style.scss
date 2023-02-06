@@ -1,5 +1,13 @@
-$background: #f5f5f5;
+@import "~bootstrap/scss/bootstrap";
 
-body {
-  background: $background;
+.carousel-caption {
+  position: relative;
+  left: auto;
+  right: auto;
+  filter: invert(100%);
+}
+
+.carousel-control-prev,
+.carousel-control-next {
+  filter: invert(100%);
 }
