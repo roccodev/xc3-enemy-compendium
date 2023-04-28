@@ -104,6 +104,11 @@ const BDAT_FILES: [&str; 9] = [
     "gb/game/menu",
 ];
 
+const BDAT_DLC_FILES: [&str; 1] = [
+    // data BDATs
+    "dlc",
+];
+
 impl Tables {
     pub fn load(
         game_dir: impl AsRef<Path>,
@@ -115,6 +120,17 @@ impl Tables {
 
         for path in BDAT_FILES {
             let reader = BufReader::new(File::open(base_dir.join(format!("{path}.bdat")))?);
+            let mut bdat = SwitchBdatFile::new_read(reader)?;
+            tables.append(&mut bdat.get_tables()?);
+        }
+
+        // DLC optional files
+        for path in BDAT_DLC_FILES {
+            let path = base_dir.join(format!("{path}.bdat"));
+            if !path.exists() {
+                continue;
+            }
+            let reader = BufReader::new(File::open(path)?);
             let mut bdat = SwitchBdatFile::new_read(reader)?;
             tables.append(&mut bdat.get_tables()?);
         }
@@ -196,7 +212,9 @@ impl Tables {
             mnu_map_info: map.remove(&const_hash!("MNU_MapInfo")).unwrap(),
             sys_map_list: map.remove(&const_hash!("SYS_MapList")).unwrap(),
             sys_gimmick_location_dlc: map.remove(&Label::Hash(0x4CECED20)),
-            sys_gimmick_location: map.remove(&const_hash!("SYS_GimmickLocation")).unwrap(),
+            sys_gimmick_location: map
+                .remove(&const_hash!("SYS_GimmickLocation_dlc04"))
+                .unwrap(),
             rsc_map_file: map.remove(&const_hash!("RSC_MapFile")).unwrap(),
 
             msg_enemy_name: map.remove(&const_hash!("msg_enemy_name")).unwrap(),

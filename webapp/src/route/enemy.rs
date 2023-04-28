@@ -129,7 +129,7 @@ fn EnemyOverview(props: &EnemyProps) -> Html {
                     {" "}{&enemy.get_name().unwrap()}
                 </h5>
                 <p class="card-text text-center">{enemy.get_type().unwrap()}</p>
-                <p class="card-text text-center">{"-Enemy Traits badges-" /* combo availability, FlgNoDead, FlgNoTarget, LowerLimitHP */}</p>
+                <p class="card-text text-center">{"" /* TODO: -Enemy Traits badges-, combo availability, FlgNoDead, FlgNoTarget, LowerLimitHP */}</p>
             </div>
         </div>
     }
@@ -184,6 +184,10 @@ fn EnemyStats(props: &EnemyProps) -> Html {
                 },
             )
         })
+        .chain(std::iter::once((
+            "Weakness (FR)",
+            enemy.get_weakness().unwrap().to_string().into(),
+        )))
         .map(|(k, v)| (k.into(), v.into()))
         .collect::<Vec<_>>();
 

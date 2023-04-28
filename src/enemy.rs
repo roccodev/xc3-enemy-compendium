@@ -23,7 +23,7 @@ use crate::{
     tables::{BdatName, FromBdat, TableRow},
 };
 
-use proto::enemy_capnp::EnemyType;
+use proto::enemy_capnp::{EnemyType, EnemyWeaknessDlc4};
 
 impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
     fn from_bdat(&mut self, bdat: &TableRow) -> Result<()> {
@@ -140,6 +140,12 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
             btl_enemy_row
                 .get(const_hash!("RageInterval"))
                 .into_integer(),
+        );
+        self.set_weakness(
+            EnemyWeaknessDlc4::try_from(
+                btl_enemy_row.get(Label::Hash(0x48D2872C)).into_integer() as u16
+            )
+            .unwrap(),
         );
         self.reborrow().init_stats().from_bdat(&btl_enemy_row)?;
 

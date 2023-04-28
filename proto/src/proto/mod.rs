@@ -34,6 +34,18 @@ impl Display for enemy_capnp::EnemyType {
     }
 }
 
+impl Display for enemy_capnp::EnemyWeaknessDlc4 {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::None => write!(f, "None"),
+            Self::Front => write!(f, "Front"),
+            Self::Side => write!(f, "Side"),
+            Self::Back => write!(f, "Back"),
+            Self::Air => write!(f, "Air"),
+        }
+    }
+}
+
 impl Display for drops_capnp::ItemType {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(

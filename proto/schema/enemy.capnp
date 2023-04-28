@@ -41,6 +41,7 @@ struct Enemy {
     # Whether the enemy is affected by level differences
     hasLvRev @19 : Bool;
     locations @20 : List(EnemyLocation);
+    weakness @21 : EnemyWeaknessDlc4;
 }
 
 struct EnemyStats {
@@ -76,6 +77,14 @@ enum EnemyType {
     normal @0;
     boss @1;
     unique @2;
+}
+
+enum EnemyWeaknessDlc4 {
+    none @0;
+    front @1;
+    side @2;
+    back @3;
+    air @4;
 }
 
 struct EnemyLocation {

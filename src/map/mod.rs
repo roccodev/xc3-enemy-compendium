@@ -49,7 +49,8 @@ impl MapList {
             region_names.insert(map.id() as u32, Rc::from(map_name));
             let resource = tables
                 .rsc_map_file
-                .row(map.get_int(const_hash!("ResourceId")) as usize);
+                .get_row(map.get_int(const_hash!("ResourceId")) as usize)
+                .unwrap_or_else(|| tables.rsc_map_file.row(79));
             let bdat_prefix = resource[const_hash!("DefaultBdatPrefix")]
                 .as_single()
                 .unwrap()

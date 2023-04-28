@@ -47,7 +47,7 @@ fn Topbar() -> Html {
                         </li>
                     </ul>
                     <span class="navbar-text me-2">
-                        {"Data v. 1.2.1+DLC2"}
+                        {"Data v. 2.0.0+DLC4"}
                     </span>
                     <form class="d-flex" role="search">
                         <input class="form-control me-2" type="search" placeholder="Search enemies, arts, items..." aria-label="Search" />

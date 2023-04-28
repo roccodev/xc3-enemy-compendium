@@ -1,9 +1,11 @@
 use enemy::EnemyPage;
+use list::EnemyListPage;
 use yew::prelude::*;
 use yew_router::prelude::*;
 use yew_router::Routable;
 
 mod enemy;
+mod list;
 mod map;
 
 #[derive(Routable, Clone, PartialEq, Debug)]
@@ -25,9 +27,9 @@ pub fn router(routes: Routes) -> Html {
         Routes::Enemy { id } => html! {
             <EnemyPage id={id} />
         },
-        Routes::List => {
-            html!(<></>)
-        }
+        Routes::List => html! {
+            <EnemyListPage />
+        },
         Routes::NotFound => html! { <h1>{ "Not found." }</h1> },
     }
 }
