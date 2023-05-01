@@ -18,6 +18,7 @@ struct DropTable {
     cp @2 : UInt32;
     sp @3 : UInt32;
     itemDrops @4 : List(ItemDrop);
+    itemDropsDlc4 @5 : List(ItemDrop);
 }
 
 struct DropRate {

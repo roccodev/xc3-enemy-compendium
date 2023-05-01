@@ -208,7 +208,7 @@ fn EnemyStats(props: &EnemyProps) -> Html {
         <div class="card w-100 mb-3">
             <div class="card-header">{"Passive Effects"}</div>
             <div class="card-body">
-
+                {"WIP"}
             </div>
         </div>
         </>
@@ -431,7 +431,7 @@ impl PartialEq for EnemyProps {
     }
 }
 
-fn get_location_display<'a>(iter: impl Iterator<Item = &'a str>) -> Html {
+pub fn get_location_display<'a>(iter: impl Iterator<Item = &'a str>) -> Html {
     let mut unique = iter.filter(|s| !s.is_empty()).collect::<Vec<_>>();
     unique.sort_unstable();
     unique.dedup();

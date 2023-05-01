@@ -89,7 +89,7 @@ struct Args {
 
 fn main() {
     let args = Args::parse();
-    let out_dir = Path::new("webapp/dist");
+    let out_dir = Path::new("webapp/assets");
 
     let bdats = Tables::load(&args.game_dir.unwrap(), &out_dir, args.images).unwrap();
     let mut builder = capnp::message::Builder::new_default();

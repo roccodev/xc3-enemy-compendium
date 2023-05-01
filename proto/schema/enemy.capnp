@@ -42,6 +42,9 @@ struct Enemy {
     hasLvRev @19 : Bool;
     locations @20 : List(EnemyLocation);
     weakness @21 : EnemyWeaknessDlc4;
+    # Whether the enemy is 100% from Future Redeemed
+    isDlc4 @22 : Bool;
+
 }
 
 struct EnemyStats {

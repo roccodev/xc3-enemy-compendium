@@ -55,6 +55,7 @@ pub struct Tables {
     sys_gimmick_location_dlc: Option<RawTable>,
     pub sys_map_list: RawTable,
     pub rsc_map_file: RawTable,
+    pub btl_chsu_enemy_table: Option<RawTable>,
 
     pub msg_enemy_name: RawTable,
     pub msg_npc_name: RawTable,
@@ -216,6 +217,7 @@ impl Tables {
                 .remove(&const_hash!("SYS_GimmickLocation_dlc04"))
                 .unwrap(),
             rsc_map_file: map.remove(&const_hash!("RSC_MapFile")).unwrap(),
+            btl_chsu_enemy_table: map.remove(&const_hash!("BTL_ChSU_EnemyTable")),
 
             msg_enemy_name: map.remove(&const_hash!("msg_enemy_name")).unwrap(),
             msg_npc_name: map.remove(&const_hash!("msg_npc_name")).unwrap(),

@@ -50,7 +50,7 @@ fn Topbar() -> Html {
                         {"Data v. 2.0.0+DLC4"}
                     </span>
                     <form class="d-flex" role="search">
-                        <input class="form-control me-2" type="search" placeholder="Search enemies, arts, items..." aria-label="Search" />
+                        <input class="form-control me-2" type="search" disabled={true} placeholder="Search enemies, arts, items..." aria-label="Search" />
                     </form>
                 </div>
             </div>

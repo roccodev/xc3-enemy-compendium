@@ -32,7 +32,13 @@ pub fn EnemyListPage() -> Html {
                     <td>{link}</td>
                     <td>{enemy.get_default_level().to_string()}</td>
                     <td>{en_type_short}</td>
-                    <td>{"--" /* TODO: use same format as enemy page */}</td>
+                    <td>{super::enemy::get_location_display(
+                        enemy
+                            .get_locations()
+                            .unwrap()
+                            .into_iter()
+                            .map(|l| l.get_map().unwrap()),
+                    )}</td>
                     <td>{stats.get_phys_def().to_string()}</td>
                     <td>{stats.get_eth_def().to_string()}</td>
                     <td>{stats.get_resist_break().to_string()}</td>
