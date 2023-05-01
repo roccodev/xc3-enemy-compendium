@@ -20,6 +20,7 @@ pub struct AiProfile<'b> {
     pub nearby_enemy: Option<EnemyLink<'b>>,
     pub used_art: Option<ArtLink<'b>>,
     pub enemy_count: u32,
+    pub battle_time: u32,
     pub condition: Option<ConditionType>,
     pub arts: Vec<ArtLink<'b>>,
 }
@@ -113,6 +114,7 @@ impl<'b> ArtsProfileAccessor<'b> for enemy_capnp::enemy::Reader<'b> {
                     used_art: (ai_profile.get_art_used() != 0)
                         .then(|| storage.get_art_link(ai_profile.get_art_used())),
                     enemy_count: ai_profile.get_number_of_enemies(),
+                    battle_time: ai_profile.get_time_elapsed(),
                     condition: None,
                     arts,
                 }

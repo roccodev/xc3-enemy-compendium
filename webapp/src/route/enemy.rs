@@ -237,6 +237,7 @@ fn EnemyAiProfiles(props: &EnemyProps) -> Html {
                             <th scope="col">{"Nearby Enemy"}</th>
                             <th scope="col">{"Max. Enemy Count"}</th>
                             <th scope="col">{"Art Used"}</th>
+                            <th scope="col">{"Time Elapsed"}</th>
                             <th scope="col" class="text-end">{"Arts"}</th>
                         </tr>
                     </thead>
@@ -249,6 +250,7 @@ fn EnemyAiProfiles(props: &EnemyProps) -> Html {
                                 <td>{match profile.nearby_enemy { Some(enemy) => enemy.into(), None => html! {<>{"--"}</>} }}</td>
                                 <td>{if profile.enemy_count == 0 { Cow::Borrowed("--") } else { Cow::Owned(profile.enemy_count.to_string()) }}</td>
                                 <td>{match profile.used_art { Some(art) => art.into(), None => html! {<>{"--"}</>} }}</td>
+                                <td>{if profile.battle_time == 0 { Cow::Borrowed("--") } else { Cow::Owned(format!("{}s", profile.battle_time)) }}</td>
                                 <td class="text-end">{profile.arts.into_iter()
                                     .enumerate()
                                     .map(|(i, art)| if i == 0 { Html::from(art) } else { html!(<>{", "}{Html::from(art)}</>)})
