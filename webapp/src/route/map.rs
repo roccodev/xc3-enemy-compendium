@@ -204,7 +204,13 @@ async fn load_image(
     points: &[Location],
 ) -> ImageData {
     log::debug!("Loading image {file_name} for {} points", points.len());
-    let req = Request::get(file_name)
+    // TODO:
+    let file_name = if cfg!(debug_assertions) {
+        format!("/assets/{file_name}")
+    } else {
+        format!("/xc3-enemy-compendium/assets/{file_name}")
+    };
+    let req = Request::get(&file_name)
         .send()
         .await
         .expect("error loading image");

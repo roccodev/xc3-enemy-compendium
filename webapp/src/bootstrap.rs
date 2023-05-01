@@ -1,8 +1,8 @@
 use wasm_bindgen::prelude::*;
 
-#[wasm_bindgen(module = "bootstrap")]
+#[wasm_bindgen(raw_module = "/xc3-enemy-compendium/static/js/bootstrap.esm.js")]
 extern "C" {
-    #[wasm_bindgen]
+    #[wasm_bindgen(js_name = Modal)]
     pub type Modal;
 
     #[wasm_bindgen(constructor)]

@@ -1,0 +1,11 @@
+.carousel-caption {
+    position: relative;
+    left: auto;
+    right: auto;
+    filter: invert(100%);
+}
+
+.carousel-control-prev,
+.carousel-control-next {
+    filter: invert(100%);
+}

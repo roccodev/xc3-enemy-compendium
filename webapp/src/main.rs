@@ -37,8 +37,7 @@ static ALLOC: wee_alloc::WeeAlloc = wee_alloc::WeeAlloc::INIT;
 
 static DATA_STORAGE: OnceCell<DataStorage> = OnceCell::new();
 
-#[wasm_bindgen]
-pub fn run_app() -> Result<(), JsValue> {
+pub fn main() -> Result<(), JsValue> {
     std::panic::set_hook(Box::new(console_error_panic_hook::hook));
     wasm_logger::init(wasm_logger::Config::default());
 
@@ -46,7 +45,7 @@ pub fn run_app() -> Result<(), JsValue> {
     debug!("Loading table data...");
     let mut decoder = ZlibDecoder::new(Cursor::new(include_bytes!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/dist/game-data"
+        "/assets/game-data"
     ))));
     let mut data = Vec::new();
     decoder.read_to_end(&mut data).unwrap();
