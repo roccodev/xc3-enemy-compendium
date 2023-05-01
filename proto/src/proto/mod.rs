@@ -41,7 +41,7 @@ impl Display for enemy_capnp::EnemyWeaknessDlc4 {
             Self::Front => write!(f, "Front"),
             Self::Side => write!(f, "Side"),
             Self::Back => write!(f, "Back"),
-            Self::Air => write!(f, "Air"),
+            Self::Air => write!(f, "Combos"),
         }
     }
 }
