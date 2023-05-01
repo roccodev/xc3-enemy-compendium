@@ -128,7 +128,9 @@ fn EnemyOverview(props: &EnemyProps) -> Html {
                     </select>
                     {" "}{&enemy.get_name().unwrap()}
                 </h5>
-                <p class="card-text text-center">{enemy.get_type().unwrap()}</p>
+                <p class="card-text text-center">
+                    {enemy.get_type().unwrap()}
+                    {if enemy.get_is_dlc4() {html!(<span class="badge rounded-pill bg-warning ms-2">{"FR"}</span>)} else {html!()}}</p>
                 <p class="card-text text-center">{"" /* TODO: -Enemy Traits badges-, combo availability, FlgNoDead, FlgNoTarget, LowerLimitHP */}</p>
             </div>
         </div>
@@ -139,7 +141,11 @@ fn EnemyOverview(props: &EnemyProps) -> Html {
 fn EnemyStats(props: &EnemyProps) -> Html {
     let enemy = &props.enemy;
     let stats_accessor = enemy.get_stats().unwrap();
-    let level_stats = enemy.calc_stats(crate::get_data_storage(), props.level as u32);
+    let level_stats = enemy.calc_stats(
+        crate::get_data_storage(),
+        props.level as u32,
+        enemy.get_is_dlc4(),
+    );
     let stats = [
         ("Max HP", level_stats.max_hp),
         ("Strength", level_stats.strength),

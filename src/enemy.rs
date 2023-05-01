@@ -64,6 +64,16 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
             .into_iter()
             .flatten()
             .collect::<Vec<_>>();
+
+        let dlc4 = locations
+            .iter()
+            .any(|loc| loc.map_id == 79 || loc.map_id == 80);
+        if dlc4 {
+            self.set_is_dlc4(true);
+        } else {
+            self.set_is_dlc4(false);
+        }
+
         let mut builder = self.reborrow().init_locations(locations.len() as u32);
         let mut levels_to_add = vec![];
         for (i, loc) in locations.into_iter().enumerate() {
@@ -189,6 +199,7 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
             bdat,
             &levels,
             family.try_into().unwrap(),
+            dlc4,
         );
 
         Ok(())

@@ -17,6 +17,7 @@ pub fn write_drop_tables(
     enemy_row: &TableRow,
     levels: &[u16],
     family: u32,
+    dlc4: bool,
 ) {
     let drop_params = enemy_row
         .tables
@@ -75,6 +76,7 @@ pub fn write_drop_tables(
             drops_material,
             level,
             family,
+            dlc4 && enemy_row.tables.btl_enemy_drop_normal_dlc4.is_some(),
         )
     }
 }
@@ -89,6 +91,7 @@ fn write_level_table(
     drops_material: bool,
     level: u16,
     family: u32,
+    dlc4: bool,
 ) {
     let level_base = bdat.btl_grow.get_row(level as usize).unwrap();
 
@@ -119,7 +122,11 @@ fn write_level_table(
     let (mut normal_drops, normal_rate, normal_lucky_rate) = if drops_accessory {
         parse_items(
             bdat,
-            &bdat.btl_enemy_drop_normal,
+            if dlc4 {
+                bdat.btl_enemy_drop_normal_dlc4.as_ref().unwrap()
+            } else {
+                &bdat.btl_enemy_drop_normal
+            },
             ItemType::Accessory,
             None,
             level,
@@ -134,7 +141,11 @@ fn write_level_table(
     let (mut material_drops, material_rate, material_lucky_rate) = if drops_material {
         parse_items(
             bdat,
-            &bdat.btl_enemy_drop_material,
+            if dlc4 {
+                bdat.btl_enemy_drop_material_dlc4.as_ref().unwrap()
+            } else {
+                &bdat.btl_enemy_drop_material
+            },
             ItemType::Material,
             Some(family),
             level,

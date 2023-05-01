@@ -25,7 +25,7 @@ pub struct AiProfile<'b> {
 }
 
 pub trait StatsAccessor {
-    fn calc_stats(&self, data_storage: &DataStorage, level: u32) -> EnemyLevelStats;
+    fn calc_stats(&self, data_storage: &DataStorage, level: u32, dlc4: bool) -> EnemyLevelStats;
 }
 
 pub trait ArtsProfileAccessor<'b> {
@@ -55,12 +55,14 @@ impl<'b> EnemyAccessor<'b> for DataStorage<'b> {
 }
 
 impl<'b> StatsAccessor for enemy_capnp::enemy::Reader<'b> {
-    fn calc_stats(&self, data_storage: &DataStorage, level: u32) -> EnemyLevelStats {
-        let base_stats = data_storage
-            .get()
-            .get_level_base_stats()
-            .unwrap()
-            .get(level - 1);
+    fn calc_stats(&self, data_storage: &DataStorage, level: u32, dlc4: bool) -> EnemyLevelStats {
+        let base_stats = data_storage.get().get_level_base_stats().unwrap();
+        let base_stats = if dlc4 && 199 + level < base_stats.len() {
+            // FR uses levels 201-300 (FR 1-100)
+            base_stats.get(199 + level)
+        } else {
+            base_stats.get(level - 1)
+        };
         let revs = self.get_stats().unwrap();
         let calc = |base, rev| (base as f32 * rev as f32 / 100.0) as i32;
         EnemyLevelStats {
