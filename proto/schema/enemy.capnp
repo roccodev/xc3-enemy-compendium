@@ -26,7 +26,7 @@ struct Enemy {
     rageInterval @9 : UInt32;
     # First AI profile, or 0 if none
     enemyAiHead @10: UInt32;
-    # Second AI profile, or 0 if none
+    # Last AI profile, or 0 if none
     enemyAiTail @11: UInt32;
     # The enemy's name
     name @12 : Text;
@@ -44,7 +44,7 @@ struct Enemy {
     weakness @21 : EnemyWeaknessDlc4;
     # Whether the enemy is 100% from Future Redeemed
     isDlc4 @22 : Bool;
-
+    summonedBy @23 : UInt32;
 }
 
 struct EnemyStats {

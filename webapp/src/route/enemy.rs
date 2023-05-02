@@ -8,8 +8,7 @@ use std::{borrow::Cow, collections::HashSet};
 use wasm_bindgen::JsCast;
 use web_sys::{EventTarget, HtmlSelectElement};
 use yew::prelude::*;
-
-use super::map::{EnemyLocationViewer, Location};
+use crate::component::map::{EnemyLocationViewer, Location};
 
 #[derive(Properties, PartialEq)]
 pub struct EnemyPageProps {
@@ -183,7 +182,7 @@ fn EnemyStats(props: &EnemyProps) -> Html {
         .map(|(k, v)| {
             (
                 k,
-                if v > 255 {
+                if v >= 255 {
                     Cow::Borrowed("Immune")
                 } else {
                     Cow::Owned(format!("{v}%"))

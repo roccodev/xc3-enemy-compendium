@@ -25,6 +25,7 @@ mod bootstrap;
 mod data;
 mod error;
 mod route;
+pub mod component;
 
 use data::DataStorage;
 use once_cell::sync::OnceCell;

@@ -6,7 +6,6 @@ use yew_router::Routable;
 
 mod enemy;
 mod list;
-mod map;
 
 #[derive(Routable, Clone, PartialEq, Debug)]
 pub enum Routes {
