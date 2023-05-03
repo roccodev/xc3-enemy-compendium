@@ -1,3 +1,4 @@
+use crate::tables::BdatInt;
 use crate::{
     error::Error,
     tables::{BdatName, FromBdat, Tables},
@@ -68,6 +69,19 @@ impl<'t> FromBdat<'t> for proto::arts_capnp::enemy_art::Builder<'_> {
             .unwrap()
             .copy_from_slice(&stances);
 
+        let summon_id = bdat.get(const_hash!("SummonData")).into_integer();
+        if summon_id != 0 {
+            let summons = get_summons(&bdat.tables, summon_id as usize);
+            self.reborrow()
+                .init_summons(summons.len() as u32)
+                .as_slice()
+                .unwrap()
+                .copy_from_slice(&summons);
+        }
+
+        self.set_recharge_time(bdat.get(const_hash!("Recast1")).into_integer());
+        self.set_initial_recharge(bdat.get(const_hash!("RecastRate")).into_integer() as u8);
+
         Ok(())
     }
 }
@@ -110,4 +124,20 @@ pub fn get_pc_skill_name(tables: &Tables, skill_id: u32) -> Option<&str> {
         .msg_btl_skill_name
         .get_row(msg_id as usize)?
         .get_name()
+}
+
+fn get_summons(tables: &Tables, row_id: usize) -> Vec<u32> {
+    let row = match tables.btl_en_summon.get_row(row_id) {
+        Some(row) => row,
+        None => return Vec::new(),
+    };
+    let mut enemies: Vec<u32> = (1..=3)
+        .map(|i| row.get_int(hash!(&format!("EnemyID{i:02}"))))
+        .filter(|&en| en != 0)
+        .collect();
+    let gimmick = row.get_int(const_hash!("SummonEnemyPop"));
+    if gimmick != 0 {
+        enemies.extend(tables.gimmick_enemies.get(&gimmick).into_iter().flatten());
+    }
+    enemies
 }

@@ -22,9 +22,9 @@ use proto::capnp;
 use proto::capnp::serialize::NoAllocSliceSegments;
 use proto::main_capnp::package;
 use web_sys::MouseEvent;
+use yew::Callback;
 use yew::{html, Html};
 use yew_router::components::Link;
-use yew::Callback;
 
 use crate::error::Result;
 
@@ -45,7 +45,11 @@ pub struct RefLink<'b> {
 }
 
 #[derive(Clone)]
-pub struct ArtLink<'b>(pub RefLink<'b>);
+pub struct ArtLink<'b> {
+    pub art: RefLink<'b>,
+    pub combo_flags: u8,
+}
+
 #[derive(Clone)]
 pub struct EnemyLink<'b>(pub RefLink<'b>);
 
@@ -87,20 +91,22 @@ impl<'b> DataStorage<'b> {
 
 impl<'b> ArtLink<'b> {
     pub fn html_with_callback(&self, callback: Callback<MouseEvent>) -> Html {
+        let icons = (1usize..=7)
+            .filter_map(|i| {
+                if self.combo_flags & (1 << i) != 0 {
+                    arts::COMBO_ICONS[i - 1]
+                } else {
+                    None
+                }
+            })
+            .collect::<Html>();
         html! {
+            <>
             <a href="javascript:void(0);" onclick={callback}>
-                {&self.0.name}
+                {&self.art.name}
             </a>
-        }
-    }
-}
-
-impl<'b> From<ArtLink<'b>> for Html {
-    fn from(value: ArtLink<'b>) -> Self {
-        html! {
-            <a href={format!("#Art_{}", value.0.id)}>
-                {value.0.name}
-            </a>
+            {icons}
+            </>
         }
     }
 }

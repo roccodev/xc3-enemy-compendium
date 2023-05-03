@@ -1,7 +1,11 @@
+use crate::component::arts::ArtModal;
+use crate::component::map::{EnemyLocationViewer, Location};
+use crate::component::table::TableListGroup;
 use crate::data::{
     enemy::{ArtsProfileAccessor, StatsAccessor},
     DropTableAccessor, EnemyAccessor,
 };
+use crate::get_data_storage;
 use image::Rgb;
 use proto::enemy_capnp::enemy;
 use std::{borrow::Cow, collections::HashSet};
@@ -9,8 +13,6 @@ use wasm_bindgen::JsCast;
 use web_sys::{EventTarget, HtmlSelectElement};
 use yew::prelude::*;
 use yew_router::prelude::*;
-use crate::component::arts::ArtModal;
-use crate::component::map::{EnemyLocationViewer, Location};
 
 #[derive(Properties, PartialEq)]
 pub struct EnemyPageProps {
@@ -28,11 +30,6 @@ struct EnemyProps {
     map_modal_callback: Callback<MouseEvent>,
     #[prop_or_default]
     art_modal_callback: Option<UseStateHandle<u32>>,
-}
-
-#[derive(Properties, PartialEq)]
-struct TableListProps<V: Into<Html> + PartialEq> {
-    entries: Vec<(AttrValue, V)>,
 }
 
 #[function_component]
@@ -65,6 +62,7 @@ pub fn EnemyPage(props: &EnemyPageProps) -> Html {
     if old_id != enemy.get_fld_id() {
         // For some reason, Yew (or yew-router) doesn't reset state when the page props change
         level_state.set((enemy.get_fld_id(), enemy.get_default_level()));
+        art_modal_state.set(0);
         return html!(<></>);
     }
     let map_modal_open = *map_modal_state;
@@ -125,6 +123,23 @@ pub fn EnemyPage(props: &EnemyPageProps) -> Html {
 #[function_component]
 fn EnemyOverview(props: &EnemyProps) -> Html {
     let enemy = &props.enemy;
+    let data = get_data_storage();
+    let summoned_by_link = (enemy.has_summoned_by()).then(|| {
+        enemy
+            .get_summoned_by()
+            .unwrap()
+            .iter()
+            .enumerate()
+            .map(|(i, id)| {
+                let html = Html::from(data.get_enemy_link(id));
+                if i == 0 {
+                    html
+                } else {
+                    html!(<>{", "}{html}</>)
+                }
+            })
+    });
+
     html! {
         <div class="card w-100 h-100 mb-3">
             <div class="card-body">
@@ -138,7 +153,13 @@ fn EnemyOverview(props: &EnemyProps) -> Html {
                 </h5>
                 <p class="card-text text-center">
                     {enemy.get_type().unwrap()}
-                    {if enemy.get_is_dlc4() {html!(<span class="badge rounded-pill bg-warning ms-2">{"FR"}</span>)} else {html!()}}</p>
+                    {if enemy.get_is_dlc4() {html!(<span class="badge rounded-pill bg-warning ms-2">{"FR"}</span>)} else {html!()}}
+                </p>
+                {if summoned_by_link.is_some() {
+                    html!(<p class="card-text text-center">{"Summoned by "}{for summoned_by_link.unwrap()}</p>)
+                } else {
+                    html!()
+                }}
                 <p class="card-text text-center">{"" /* TODO: -Enemy Traits badges-, combo availability, FlgNoDead, FlgNoTarget, LowerLimitHP */}</p>
             </div>
         </div>
@@ -258,14 +279,22 @@ fn EnemyAiProfiles(props: &EnemyProps) -> Html {
                                 <td>{if profile.enraged { "Yes" } else { "--" }}</td>
                                 <td>{match profile.nearby_enemy { Some(enemy) => enemy.into(), None => html! {<>{"--"}</>} }}</td>
                                 <td>{if profile.enemy_count == 0 { Cow::Borrowed("--") } else { Cow::Owned(profile.enemy_count.to_string()) }}</td>
-                                <td>{match profile.used_art { Some(art) => art.into(), None => html! {<>{"--"}</>} }}</td>
+                                <td>{match profile.used_art {
+                                    Some(art) => {
+                                        let callback = callback.clone();
+                                        art.html_with_callback(Callback::from(move |_| {
+                                            callback.set(art.art.id);
+                                        }))
+                                    }
+                                    None => html! {<>{"--"}</>}
+                                }}</td>
                                 <td>{if profile.battle_time == 0 { Cow::Borrowed("--") } else { Cow::Owned(format!("{}s", profile.battle_time)) }}</td>
                                 <td class="text-end">{profile.arts.into_iter()
                                     .enumerate()
                                     .map(|(i, art)| {
                                         let callback = callback.clone();
                                         let html = art.html_with_callback(Callback::from(move |_| {
-                                            callback.set(art.0.id);
+                                            callback.set(art.art.id);
                                         }));
                                         if i == 0 { html } else { html!(<>{", "}{html}</>)}
                                     }).collect::<Html>()
@@ -421,29 +450,6 @@ fn EnemyItemDrops(props: &EnemyProps) -> Html {
                 </table>
             </div>
         </div>
-    }
-}
-
-#[function_component]
-fn TableListGroup<V: Into<Html> + PartialEq + Clone>(props: &TableListProps<V>) -> Html {
-    let entries = props
-        .entries
-        .iter()
-        .map(|(name, value)| {
-            html! {
-                <li class="list-group-item" key={&**name}>
-                    <div class="d-flex w-100 justify-content-between">
-                        <span class="text-muted">{name}</span>
-                        <span>{value.clone().into()}</span>
-                    </div>
-                </li>
-            }
-        })
-        .collect::<Html>();
-    html! {
-        <ul class="list-group list-group-flush">
-            {entries}
-        </ul>
     }
 }
 

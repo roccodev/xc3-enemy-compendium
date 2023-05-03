@@ -112,6 +112,17 @@ impl MapList {
             preset_locations: known_locations,
         }
     }
+
+    pub fn get_gimmick_enemies(&self) -> HashMap<u32, Vec<u32>> {
+        self.enemy_gimmicks.iter().map(|(id, table)| {
+            let row = table.get_row_by_hash(*id).unwrap();
+            let enemies = (1..=6)
+                .map(|i| row.get_int(hash!(&format!("EnemyID{i}"))))
+                .filter(|&en| en != 0)
+                .collect();
+            (*id, enemies)
+        }).collect()
+    }
 }
 
 impl EnemyLocation {

@@ -1,8 +1,8 @@
+use crate::bootstrap::Modal;
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
 use web_sys::{Event, HtmlElement};
 use yew::prelude::*;
-use crate::bootstrap::Modal;
 
 pub struct DialogModal {
     modal: Option<Modal>,
@@ -16,14 +16,13 @@ pub struct ModalProps {
     pub open: bool,
     pub hide_callback: Callback<()>,
     #[prop_or_default]
-    pub children: Children
+    pub children: Children,
 }
 
 pub enum ModalMessage {
     Hide,
-    Show
+    Show,
 }
-
 
 impl Component for DialogModal {
     type Message = ModalMessage;

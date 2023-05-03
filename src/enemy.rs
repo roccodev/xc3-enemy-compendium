@@ -15,15 +15,19 @@
 // You should have received a copy of the GNU General Public License
 // along with xc3-enemy-compendium.  If not, see <http://www.gnu.org/licenses/>.
 
+use std::collections::{HashMap, HashSet};
+
 use bdat::Label;
+use proto::capnp::struct_list;
+use proto::enemy_capnp::enemy_location::Reader;
+use proto::enemy_capnp::{enemy_location, EnemyType, EnemyWeaknessDlc4};
+use proto::main_capnp::package::Builder;
 
 use crate::{
     drops,
     error::{Error, Result},
     tables::{BdatName, FromBdat, TableRow},
 };
-
-use proto::enemy_capnp::{EnemyType, EnemyWeaknessDlc4};
 
 impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
     fn from_bdat(&mut self, bdat: &TableRow) -> Result<()> {
@@ -40,6 +44,27 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
         self.set_gold_rate(bdat.get(const_hash!("GoldRate")).into_integer() as u16);
         self.set_type(
             EnemyType::try_from(bdat.get(const_hash!("CatMain")).into_integer() as u16).unwrap(),
+        );
+
+        let btl_enemy_id = bdat.get(const_hash!("IdBattleEnemy")).into_integer() as usize;
+        let btl_enemy_row = bdat
+            .tables
+            .btl_enemy
+            .get_row(btl_enemy_id)
+            .expect("no BTL_Enemy xref");
+        let btl_enemy_row = TableRow {
+            row: btl_enemy_row,
+            tables: bdat.tables.clone(),
+            row_id: btl_enemy_id,
+        };
+        self.set_btl_id(btl_enemy_id as u32);
+        self.set_enemy_ai_head(btl_enemy_row.get(const_hash!("EnemyAiHead")).into_integer());
+        self.set_enemy_ai_tail(btl_enemy_row.get(const_hash!("EnemyAiTail")).into_integer());
+        self.set_rage_hp_threshold(btl_enemy_row.get(const_hash!("RageParam")).into_integer() as u8);
+        self.set_rage_interval(
+            btl_enemy_row
+                .get(const_hash!("RageInterval"))
+                .into_integer(),
         );
 
         let lev_plus: u16 = bdat
@@ -65,9 +90,15 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
             .flatten()
             .collect::<Vec<_>>();
 
-        let dlc4 = locations
-            .iter()
-            .any(|loc| loc.map_id == 79 || loc.map_id == 80);
+        let weakness = EnemyWeaknessDlc4::try_from(
+            btl_enemy_row.get(Label::Hash(0x48D2872C)).into_integer() as u16,
+        )
+        .unwrap();
+
+        let dlc4 = weakness != EnemyWeaknessDlc4::None
+            || locations
+                .iter()
+                .any(|loc| loc.map_id == 79 || loc.map_id == 80);
         if dlc4 {
             self.set_is_dlc4(true);
         } else {
@@ -131,32 +162,7 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
             }
         }
 
-        let btl_enemy_id = bdat.get(const_hash!("IdBattleEnemy")).into_integer() as usize;
-        let btl_enemy_row = bdat
-            .tables
-            .btl_enemy
-            .get_row(btl_enemy_id)
-            .expect("no BTL_Enemy xref");
-        let btl_enemy_row = TableRow {
-            row: btl_enemy_row,
-            tables: bdat.tables.clone(),
-            row_id: btl_enemy_id,
-        };
-        self.set_btl_id(btl_enemy_id as u32);
-        self.set_enemy_ai_head(btl_enemy_row.get(const_hash!("EnemyAiHead")).into_integer());
-        self.set_enemy_ai_tail(btl_enemy_row.get(const_hash!("EnemyAiTail")).into_integer());
-        self.set_rage_hp_threshold(btl_enemy_row.get(const_hash!("RageParam")).into_integer() as u8);
-        self.set_rage_interval(
-            btl_enemy_row
-                .get(const_hash!("RageInterval"))
-                .into_integer(),
-        );
-        self.set_weakness(
-            EnemyWeaknessDlc4::try_from(
-                btl_enemy_row.get(Label::Hash(0x48D2872C)).into_integer() as u16
-            )
-            .unwrap(),
-        );
+        self.set_weakness(weakness);
         self.reborrow().init_stats().from_bdat(&btl_enemy_row)?;
 
         let arts: Vec<u32> = (0..16)
@@ -276,4 +282,44 @@ pub fn get_enemy_name<'t>(row: &'t TableRow<'t>) -> Option<&'t str> {
         .msg_npc_name
         .get_row_by_hash(name_id)
         .and_then(|name| name.get_name())
+}
+
+pub fn update_refs(package: &mut Builder) {
+    let reader = package.reborrow_as_reader();
+    let mut summons_to_ref: HashMap<u32, HashSet<(u32, bool)>> = HashMap::default();
+    for enemy in reader.get_enemies().unwrap().iter() {
+        for art in enemy.get_art_slots().unwrap().iter() {
+            if art == 0 {
+                continue;
+            }
+            let summons = match reader
+                .get_arts()
+                .unwrap()
+                .try_get(art - 1)
+                .and_then(|art| art.get_summons().ok())
+            {
+                Some(summons) => summons,
+                None => continue,
+            };
+            for target in summons {
+                summons_to_ref
+                    .entry(target)
+                    .or_default()
+                    .insert((enemy.get_fld_id(), enemy.get_is_dlc4()));
+            }
+        }
+    }
+    // Update summon relations based on arts. If the summoner is from DLC4, also set DLC4 flag
+    // for the summoned enemy
+    let mut enemy_builder = package.reborrow().get_enemies().unwrap();
+    for (target, sources) in summons_to_ref {
+        let dlc4 = sources.iter().any(|(_, dlc4)| *dlc4);
+        let mut builder = enemy_builder.reborrow().get(target - 1);
+        let orig_dlc4 = builder.reborrow_as_reader().get_is_dlc4();
+        builder.set_is_dlc4(orig_dlc4 || dlc4);
+        let mut summoned_by = builder.reborrow().init_summoned_by(sources.len() as u32);
+        for (i, src) in sources.iter().enumerate() {
+            summoned_by.set(i as u32, src.0);
+        }
+    }
 }

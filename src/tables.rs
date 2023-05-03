@@ -58,6 +58,7 @@ pub struct Tables {
     pub sys_map_list: RawTable,
     pub rsc_map_file: RawTable,
     pub btl_chsu_enemy_table: Option<RawTable>,
+    pub btl_en_summon: RawTable,
 
     pub msg_enemy_name: RawTable,
     pub msg_npc_name: RawTable,
@@ -71,6 +72,7 @@ pub struct Tables {
     pub sp_unique_levelups: HashMap<u32, Vec<u16>>,
     item_tables: Vec<ItemTable>,
     pub map_list: MapList,
+    pub gimmick_enemies: HashMap<u32, Vec<u32>>,
     pub enemy_locations: HashMap<u32, Vec<EnemyLocation>>,
     pub map_images: MapImageList,
 }
@@ -222,6 +224,7 @@ impl Tables {
                 .unwrap(),
             rsc_map_file: map.remove(&const_hash!("RSC_MapFile")).unwrap(),
             btl_chsu_enemy_table: map.remove(&const_hash!("BTL_ChSU_EnemyTable")),
+            btl_en_summon: map.remove(&const_hash!("BTL_EnSummon")).unwrap(),
 
             msg_enemy_name: map.remove(&const_hash!("msg_enemy_name")).unwrap(),
             msg_npc_name: map.remove(&const_hash!("msg_npc_name")).unwrap(),
@@ -237,9 +240,11 @@ impl Tables {
             map_list: Default::default(),
             enemy_locations: Default::default(),
             map_images: MapImageList::default(),
+            gimmick_enemies: Default::default()
         };
 
         let map_list = MapList::populate(&mut map, &tables);
+        tables.gimmick_enemies = map_list.get_gimmick_enemies();
         tables.map_list = map_list;
         tables.enemy_locations = crate::map::get_enemy_locations(&tables);
         tables.map_images = MapImageList::load(

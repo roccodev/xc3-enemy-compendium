@@ -20,6 +20,8 @@ struct EnemyArt {
     stances @12 : List(UInt32);
     summons @13 : List(UInt32);
     comboFlags @14 : UInt8;
+    rechargeTime @15 : UInt32;
+    initialRecharge @16 : UInt8;
 }
 
 struct HitData {
