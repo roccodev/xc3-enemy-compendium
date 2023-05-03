@@ -21,8 +21,10 @@ use crate::route::Routes;
 use proto::capnp;
 use proto::capnp::serialize::NoAllocSliceSegments;
 use proto::main_capnp::package;
+use web_sys::MouseEvent;
 use yew::{html, Html};
 use yew_router::components::Link;
+use yew::Callback;
 
 use crate::error::Result;
 
@@ -83,10 +85,22 @@ impl<'b> DataStorage<'b> {
     }
 }
 
+impl<'b> ArtLink<'b> {
+    pub fn html_with_callback(&self, callback: Callback<MouseEvent>) -> Html {
+        html! {
+            <a href="javascript:void(0);" onclick={callback}>
+                {&self.0.name}
+            </a>
+        }
+    }
+}
+
 impl<'b> From<ArtLink<'b>> for Html {
     fn from(value: ArtLink<'b>) -> Self {
         html! {
-            <a href={format!("#Art_{}", value.0.id)}>{value.0.name}</a>
+            <a href={format!("#Art_{}", value.0.id)}>
+                {value.0.name}
+            </a>
         }
     }
 }

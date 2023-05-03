@@ -75,52 +75,42 @@ pub fn EnemyLocationViewer(props: &ViewerProps) -> Html {
     let image_cache = &*img_cache_state;
     html! {
         <DialogModal id="enemy-location" open={props.open} hide_callback={props.hide_callback.clone()}>
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content">
-                    <div class="modal-body">
-                        <div id="map-images" class="carousel slide" data-bs-wrap={"false"}>
-                            <div class="carousel-inner">
-                                {if image_cache.is_empty() {
-                                    html!{
-                                        <div class={"carousel-item active"}>
-                                            <figure class="text-center">
-                                                <h1 class="display-3">{"Loading..."}</h1>
-                                            </figure>
-                                        </div>
-                                    }
-                                } else {
-                                    image_cache.iter().enumerate().map(|(i, img)| {
-                                        let image_name = img.name.clone().unwrap_or_else(|| "N/A".into());
-                                        html! {
-                                            <div class={if i == 0 {"carousel-item active"} else {"carousel-item"}}>
-                                                <img src={format!("data:image/png;base64,{}", img.base64)} class="d-block w-100" alt={&image_name}  />
-                                                <div class="carousel-caption d-none d-md-block">
-                                                    <p>{image_name}</p>
-                                                </div>
-                                            </div>
-                                        }
-                                    }).collect::<Html>()
-                                }}
+            <div id="map-images" class="carousel slide" data-bs-wrap={"false"}>
+                <div class="carousel-inner">
+                    {if image_cache.is_empty() {
+                        html!{
+                            <div class={"carousel-item active"}>
+                                <figure class="text-center">
+                                    <h1 class="display-3">{"Loading..."}</h1>
+                                </figure>
                             </div>
-                            {(!image_cache.is_empty()).then(|| html! {
-                                <>
-                                <button class="carousel-control-prev" type="button" data-bs-target="#map-images" data-bs-slide="prev">
-                                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                                    <span class="visually-hidden">{"Previous"}</span>
-                                </button>
-                                <button class="carousel-control-next" type="button" data-bs-target="#map-images" data-bs-slide="next">
-                                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                                    <span class="visually-hidden">{"Next"}</span>
-                                </button>
-                                </>
-                            })}
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button"
-                            class="btn btn-primary">{ "Close" }</button>
-                    </div>
+                        }
+                    } else {
+                        image_cache.iter().enumerate().map(|(i, img)| {
+                            let image_name = img.name.clone().unwrap_or_else(|| "N/A".into());
+                            html! {
+                                <div class={if i == 0 {"carousel-item active"} else {"carousel-item"}}>
+                                    <img src={format!("data:image/png;base64,{}", img.base64)} class="d-block w-100" alt={&image_name}  />
+                                    <div class="carousel-caption d-none d-md-block">
+                                        <p>{image_name}</p>
+                                    </div>
+                                </div>
+                            }
+                        }).collect::<Html>()
+                    }}
                 </div>
+                {(!image_cache.is_empty()).then(|| html! {
+                    <>
+                    <button class="carousel-control-prev" type="button" data-bs-target="#map-images" data-bs-slide="prev">
+                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">{"Previous"}</span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#map-images" data-bs-slide="next">
+                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">{"Next"}</span>
+                    </button>
+                    </>
+                })}
             </div>
         </DialogModal>
     }

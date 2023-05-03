@@ -8,6 +8,8 @@ use std::{borrow::Cow, collections::HashSet};
 use wasm_bindgen::JsCast;
 use web_sys::{EventTarget, HtmlSelectElement};
 use yew::prelude::*;
+use yew_router::prelude::*;
+use crate::component::arts::ArtModal;
 use crate::component::map::{EnemyLocationViewer, Location};
 
 #[derive(Properties, PartialEq)]
@@ -21,9 +23,11 @@ struct EnemyProps {
     #[prop_or_default]
     level: u16,
     #[prop_or_default]
-    level_callback: Callback<yew::Event>,
+    level_callback: Callback<Event>,
     #[prop_or_default]
-    map_modal_callback: Callback<yew::MouseEvent>,
+    map_modal_callback: Callback<MouseEvent>,
+    #[prop_or_default]
+    art_modal_callback: Option<UseStateHandle<u32>>,
 }
 
 #[derive(Properties, PartialEq)]
@@ -36,6 +40,7 @@ pub fn EnemyPage(props: &EnemyPageProps) -> Html {
     let enemy = crate::get_data_storage().get_enemy_data(props.id).unwrap();
     let level_state = use_state_eq(|| (enemy.get_fld_id(), enemy.get_default_level()));
     let map_modal_state = use_state_eq(|| false);
+    let art_modal_state = use_state_eq(|| 0);
 
     let level_callback = {
         let level = level_state.clone();
@@ -85,9 +90,13 @@ pub fn EnemyPage(props: &EnemyPageProps) -> Html {
         })
         .collect::<Vec<_>>();
 
+    let open_art_id = *art_modal_state;
+    let art_modal_callback = art_modal_state.clone();
+
     html! {
         <>
         <EnemyLocationViewer points={map_locations} open={map_modal_open} hide_callback={Callback::from(move |_| map_modal_state.set(false))} />
+        <ArtModal id={open_art_id} open={open_art_id != 0} hide_callback={Callback::from(move |_| { art_modal_state.set(0) })} />
         <div class="row mb-3">
             <div class="col-3">
                 <EnemyOverview enemy={enemy} level={level} level_callback={level_callback} />
@@ -102,7 +111,7 @@ pub fn EnemyPage(props: &EnemyPageProps) -> Html {
             </div>
             <div class="col-8">
                 <div class="row">
-                    <EnemyAiProfiles enemy={enemy} />
+                    <EnemyAiProfiles enemy={enemy} art_modal_callback={art_modal_callback} />
                 </div>
                 <div class="row">
                     <EnemyItemDrops enemy={enemy} level={level} />
@@ -223,6 +232,7 @@ fn EnemyStats(props: &EnemyProps) -> Html {
 #[function_component]
 fn EnemyAiProfiles(props: &EnemyProps) -> Html {
     let ai_profiles = props.enemy.get_art_profiles();
+    let callback = props.art_modal_callback.clone().unwrap();
     html! {
         <div class="card mb-3 px-0">
             <div class="card-header">{"Available arts"}</div>
@@ -252,8 +262,13 @@ fn EnemyAiProfiles(props: &EnemyProps) -> Html {
                                 <td>{if profile.battle_time == 0 { Cow::Borrowed("--") } else { Cow::Owned(format!("{}s", profile.battle_time)) }}</td>
                                 <td class="text-end">{profile.arts.into_iter()
                                     .enumerate()
-                                    .map(|(i, art)| if i == 0 { Html::from(art) } else { html!(<>{", "}{Html::from(art)}</>)})
-                                    .collect::<Html>()
+                                    .map(|(i, art)| {
+                                        let callback = callback.clone();
+                                        let html = art.html_with_callback(Callback::from(move |_| {
+                                            callback.set(art.0.id);
+                                        }));
+                                        if i == 0 { html } else { html!(<>{", "}{html}</>)}
+                                    }).collect::<Html>()
                                 }</td>
                             </tr>
                         }).collect::<Html>()}
