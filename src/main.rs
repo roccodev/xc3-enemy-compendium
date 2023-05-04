@@ -103,6 +103,7 @@ fn main() {
     convert_table!(package, bdats, btl_enhance, effect_instances);
     convert_table!(package, bdats, btl_enhance_eff, effects);
     convert_table!(package, bdats, btl_stance, stances);
+    convert_table!(package, bdats, btl_buff_debuff, buffs);
 
     enemy::update_refs(&mut package);
 

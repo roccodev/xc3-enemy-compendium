@@ -52,3 +52,20 @@ impl<'t> FromBdat<'t> for proto::effect_capnp::stance::Builder<'_> {
         Ok(())
     }
 }
+
+impl<'t> FromBdat<'t> for proto::effect_capnp::buff::Builder<'_> {
+    fn from_bdat(&mut self, bdat: &TableRow) -> crate::error::Result<()> {
+        let name = bdat.get(const_hash!("Name")).into_integer();
+        if name != 0 {
+            if let Some(name) = bdat
+                .tables
+                .msg_btl_buffdebuff_name
+                .get_row(name as usize)
+                .and_then(|row| row.get_name())
+            {
+                self.set_name(name);
+            }
+        }
+        Ok(())
+    }
+}

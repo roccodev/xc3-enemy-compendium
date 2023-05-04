@@ -9,7 +9,7 @@ struct EnemyArt {
         autoAttack @2 :Void;
     }
     specialEffect @3 : UInt8;
-    buffDebuff @4 : Text;
+    buffDebuff @4 : UInt32;
     accuracyMod @5 : UInt8;
     critMod @6 : UInt8;
     chargeGauge @7 : Bool;

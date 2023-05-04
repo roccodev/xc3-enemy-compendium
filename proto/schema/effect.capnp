@@ -13,6 +13,10 @@ struct EffectInstance {
 }
 
 struct Stance {
-    time @0: UInt32;
+    time @0 : UInt32;
     effects @1 : List(UInt32);
+}
+
+struct Buff {
+    name @0 : Text;
 }

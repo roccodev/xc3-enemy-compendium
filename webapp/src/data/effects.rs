@@ -53,16 +53,31 @@ impl<'b> EffectAccessor<'b> for DataStorage<'b> {
             description,
         })
     }
+
+    fn get_buff_name(&'b self, id: u32) -> Cow<'b, str> {
+        self.get()
+            .get_buffs()
+            .unwrap()
+            .try_get(id.saturating_sub(1))
+            .and_then(|buff| {
+                buff.has_name()
+                    .then(|| Cow::Borrowed(buff.get_name().unwrap()))
+            })
+            .unwrap_or_else(|| Cow::Owned(format!("Unnamed Buff #{id}")))
+    }
 }
 
 impl<'b> StanceAccessor<'b> for DataStorage<'b> {
     type Data = effect_capnp::stance::Reader<'b>;
 
     fn get_stance(&'b self, id: u32) -> crate::error::Result<Self::Data> {
+        if id == 0 {
+            return Err(Error::NotFound);
+        }
         self.get()
             .get_stances()
             .unwrap()
-            .try_get(id.saturating_sub(1))
+            .try_get(id - 1)
             .ok_or(Error::NotFound)
     }
 }

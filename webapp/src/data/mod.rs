@@ -78,6 +78,7 @@ pub trait EffectAccessor<'b> {
     type Data;
 
     fn get_effect_instance(&'b self, id: u32) -> Result<Self::Data>;
+    fn get_buff_name(&'b self, id: u32) -> Cow<'b, str>;
 }
 
 pub trait StanceAccessor<'b> {

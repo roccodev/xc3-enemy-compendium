@@ -69,7 +69,14 @@ pub fn ArtModal(props: &ArtProps) -> Html {
             "Initial Recharge".into(),
             html!(&format!("{}%", art.get_initial_recharge())),
         ),
-        ("Buffs".into(), html!("--")),
+        (
+            "Buff/Debuff".into(),
+            if art.get_buff_debuff() != 0 {
+                html!(data.get_buff_name(art.get_buff_debuff()))
+            } else {
+                html!("--")
+            },
+        ),
         (
             "Effects".into(),
             html!(<EffectList ids={art.get_effects().unwrap().into_iter().collect::<Vec<_>>()} />),

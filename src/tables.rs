@@ -59,6 +59,7 @@ pub struct Tables {
     pub rsc_map_file: RawTable,
     pub btl_chsu_enemy_table: Option<RawTable>,
     pub btl_en_summon: RawTable,
+    pub btl_buff_debuff: RawTable,
 
     pub msg_enemy_name: RawTable,
     pub msg_npc_name: RawTable,
@@ -70,6 +71,7 @@ pub struct Tables {
     pub msg_location_name: RawTable,
     pub msg_btl_enhance_cap: RawTable,
     pub msg_btl_enhance_name: RawTable,
+    pub msg_btl_buffdebuff_name: RawTable,
 
     pub sp_unique_levelups: HashMap<u32, Vec<u16>>,
     item_tables: Vec<ItemTable>,
@@ -227,6 +229,7 @@ impl Tables {
             rsc_map_file: map.remove(&const_hash!("RSC_MapFile")).unwrap(),
             btl_chsu_enemy_table: map.remove(&const_hash!("BTL_ChSU_EnemyTable")),
             btl_en_summon: map.remove(&const_hash!("BTL_EnSummon")).unwrap(),
+            btl_buff_debuff: map.remove(&const_hash!("BTL_BuffDeBuff")).unwrap(),
 
             msg_enemy_name: map.remove(&const_hash!("msg_enemy_name")).unwrap(),
             msg_npc_name: map.remove(&const_hash!("msg_npc_name")).unwrap(),
@@ -238,6 +241,7 @@ impl Tables {
             msg_location_name: map.remove(&const_hash!("msg_location_name")).unwrap(),
             msg_btl_enhance_cap: map.remove(&const_hash!("msg_btl_enhance_cap")).unwrap(),
             msg_btl_enhance_name: map.remove(&const_hash!("msg_btl_enhance_name")).unwrap(),
+            msg_btl_buffdebuff_name: map.remove(&const_hash!("msg_btl_buffdebuff_name")).unwrap(),
 
             sp_unique_levelups,
             item_tables,

@@ -19,6 +19,7 @@ impl<'t> FromBdat<'t> for proto::arts_capnp::enemy_art::Builder<'_> {
         }
 
         self.set_special_effect(bdat.get(const_hash!("ArtsSpEffect")).into_integer() as u8);
+        self.set_buff_debuff(bdat.get(const_hash!("ArtsBuffDebuff")).into_integer());
         // TODO: BuffDebuff & SetUp name
         self.set_accuracy_mod(bdat.get(const_hash!("HitRev")).into_integer() as u8);
         self.set_crit_mod(bdat.get(const_hash!("CriRev")).into_integer() as u8);
