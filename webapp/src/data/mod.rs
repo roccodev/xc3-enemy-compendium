@@ -80,6 +80,12 @@ pub trait EffectAccessor<'b> {
     fn get_effect_instance(&'b self, id: u32) -> Result<Self::Data>;
 }
 
+pub trait StanceAccessor<'b> {
+    type Data;
+
+    fn get_stance(&'b self, id: u32) -> Result<Self::Data>;
+}
+
 impl<'b> DataStorage<'b> {
     pub fn from_bytes(bytes: &'b [u8]) -> Self {
         let mut slice: &[u8] = bytes.borrow();

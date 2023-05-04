@@ -41,6 +41,14 @@ impl<'t> FromBdat<'t> for proto::effect_capnp::effect::Builder<'_> {
 
 impl<'t> FromBdat<'t> for proto::effect_capnp::stance::Builder<'_> {
     fn from_bdat(&mut self, bdat: &TableRow) -> crate::error::Result<()> {
-        todo!()
+        self.set_time(bdat.get(const_hash!("BaseTime")).into_integer());
+        let mut effects = self.reborrow().init_effects(3);
+        for i in 1..=3 {
+            effects.set(
+                i - 1,
+                bdat.get(hash!(&format!("Enhance{i}"))).into_integer(),
+            );
+        }
+        Ok(())
     }
 }

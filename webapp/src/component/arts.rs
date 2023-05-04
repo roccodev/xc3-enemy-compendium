@@ -1,3 +1,4 @@
+use crate::component::effects::{EffectList, StanceView};
 use crate::component::modal::DialogModal;
 use crate::component::table::TableListGroup;
 use crate::data::{ArtAccessor, EffectAccessor, EnemyAccessor, EnemyLink};
@@ -71,15 +72,12 @@ pub fn ArtModal(props: &ArtProps) -> Html {
         ("Buffs".into(), html!("--")),
         (
             "Effects".into(),
-            html!({
-                if effects.is_empty() {
-                    html!("--")
-                } else {
-                    html!(<ul>{for effects}</ul>)
-                }
-            }),
+            html!(<EffectList ids={art.get_effects().unwrap().into_iter().collect::<Vec<_>>()} />),
         ),
-        ("Stance".into(), html!("--")),
+        (
+            "Stance".into(),
+            html!(<StanceView id={art.get_stances().unwrap().try_get(0).unwrap_or_default()} />),
+        ),
         (
             "Summons".into(),
             html!({

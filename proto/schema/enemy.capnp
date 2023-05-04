@@ -45,6 +45,7 @@ struct Enemy {
     # Whether the enemy is 100% from Future Redeemed
     isDlc4 @22 : Bool;
     summonedBy @23 : List(UInt32);
+    rageStance @24 : UInt32;
 }
 
 struct EnemyStats {

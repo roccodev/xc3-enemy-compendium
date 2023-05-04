@@ -66,6 +66,7 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
                 .get(const_hash!("RageInterval"))
                 .into_integer(),
         );
+        self.set_rage_stance(btl_enemy_row.get(const_hash!("RageStance")).into_integer());
 
         let lev_plus: u16 = bdat
             .get(const_hash!("LevPlus"))

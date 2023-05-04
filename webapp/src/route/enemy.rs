@@ -1,4 +1,5 @@
 use crate::component::arts::ArtModal;
+use crate::component::effects::{EffectList, StanceView};
 use crate::component::map::{EnemyLocationViewer, Location};
 use crate::component::table::TableListGroup;
 use crate::data::{
@@ -456,30 +457,17 @@ fn EnemyItemDrops(props: &EnemyProps) -> Html {
 #[function_component]
 fn EnemyPassiveEffects(props: &EnemyProps) -> Html {
     let data = get_data_storage();
-    let effects = props
-        .enemy
-        .get_effect_slots()
-        .unwrap()
-        .iter()
-        .filter(|&i| i != 0)
-        .map(|id| {
-            let effect = data.get_effect_instance(id).unwrap();
-            html!(<li>{effect}</li>)
-        })
-        .collect::<Vec<_>>();
 
     let entries = vec![
         (
             "Effects".into(),
-            html!({
-                if effects.is_empty() {
-                    html!("--")
-                } else {
-                    html!(<ul>{for effects}</ul>)
-                }
-            }),
+            html!(<EffectList ids={props.enemy.get_effect_slots().unwrap()
+                .into_iter().collect::<Vec<_>>()} />),
         ),
-        ("Rage Stance".into(), html!("--")),
+        (
+            "Rage Stance".into(),
+            html!(<StanceView id={props.enemy.get_rage_stance()} />),
+        ),
     ];
 
     html!(<TableListGroup<Html> entries={entries} />)

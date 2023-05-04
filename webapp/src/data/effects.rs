@@ -1,4 +1,6 @@
-use crate::data::{DataStorage, EffectAccessor};
+use crate::data::{DataStorage, EffectAccessor, StanceAccessor};
+use crate::error::Error;
+use proto::effect_capnp;
 use std::borrow::Cow;
 use yew::{html, Html};
 
@@ -18,6 +20,9 @@ impl<'b> EffectAccessor<'b> for DataStorage<'b> {
     type Data = EffectInstance<'b>;
 
     fn get_effect_instance(&'b self, id: u32) -> crate::error::Result<Self::Data> {
+        if id == 0 {
+            return Err(Error::NotFound);
+        }
         let instance = self.get().get_effect_instances().unwrap().get(id - 1);
         let eff_id = instance.get_effect();
         let effect = self.get().get_effects().unwrap().get(eff_id - 1);
@@ -50,6 +55,18 @@ impl<'b> EffectAccessor<'b> for DataStorage<'b> {
     }
 }
 
+impl<'b> StanceAccessor<'b> for DataStorage<'b> {
+    type Data = effect_capnp::stance::Reader<'b>;
+
+    fn get_stance(&'b self, id: u32) -> crate::error::Result<Self::Data> {
+        self.get()
+            .get_stances()
+            .unwrap()
+            .try_get(id.saturating_sub(1))
+            .ok_or(Error::NotFound)
+    }
+}
+
 fn format_caption(format: &str, par1: f32, par2: f32, par3: u16) -> Cow<'_, str> {
     // TODO
     Cow::Owned(
@@ -68,11 +85,14 @@ impl<'b> From<EffectInstance<'b>> for Html {
                     EffectDescription::Instance(desc) => Html::from(desc),
                     EffectDescription::Effect(desc, p1, p2) => html! {
                         <>
-                            <span>{desc}</span>
-                            <span>{p1}{", "}{p2}</span>
+                            <span>{desc}{" ("}{p1}{", "}{p2}{")"}</span>
                         </>
                     },
-                    EffectDescription::Unnamed(p1, p2) => html!(<>{"Unnamed Effect #"}{value.id}</>)
+                    EffectDescription::Unnamed(p1, p2) => html! {
+                        <>
+                            {"Unnamed Effect #"}{value.eff_id}{" ("}{p1}{", "}{p2}{")"}
+                        </>
+                    }
                 }}
             </>
         }
