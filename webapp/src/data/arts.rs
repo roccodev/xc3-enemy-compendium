@@ -37,7 +37,14 @@ impl<'b> ArtAccessor<'b> for DataStorage<'b> {
             art: RefLink {
                 id,
                 name: match art_data.as_ref().and_then(|art| art.which().ok()) {
-                    Some(Which::Art(art)) => Cow::Borrowed(art.get_name().unwrap()),
+                    Some(Which::Art(art)) => {
+                        let name = art.get_name().unwrap();
+                        if name.is_empty() {
+                            Cow::Owned(format!("Unnamed Art #{id}"))
+                        } else {
+                            Cow::Borrowed(name)
+                        }
+                    }
                     Some(Which::AutoAttack(_)) => Cow::Owned(format!("Auto-Attack #{id}")),
                     _ => Cow::Owned(format!("Unknown Art #{id}")),
                 },

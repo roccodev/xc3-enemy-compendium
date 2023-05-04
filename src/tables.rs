@@ -68,6 +68,8 @@ pub struct Tables {
     pub msg_item_accessory: RawTable,
     pub msg_item_collection: RawTable,
     pub msg_location_name: RawTable,
+    pub msg_btl_enhance_cap: RawTable,
+    pub msg_btl_enhance_name: RawTable,
 
     pub sp_unique_levelups: HashMap<u32, Vec<u16>>,
     item_tables: Vec<ItemTable>,
@@ -234,13 +236,15 @@ impl Tables {
             msg_item_accessory: map.remove(&const_hash!("msg_item_accessory")).unwrap(),
             msg_item_collection: map.remove(&const_hash!("msg_item_collection")).unwrap(),
             msg_location_name: map.remove(&const_hash!("msg_location_name")).unwrap(),
+            msg_btl_enhance_cap: map.remove(&const_hash!("msg_btl_enhance_cap")).unwrap(),
+            msg_btl_enhance_name: map.remove(&const_hash!("msg_btl_enhance_name")).unwrap(),
 
             sp_unique_levelups,
             item_tables,
             map_list: Default::default(),
             enemy_locations: Default::default(),
             map_images: MapImageList::default(),
-            gimmick_enemies: Default::default()
+            gimmick_enemies: Default::default(),
         };
 
         let map_list = MapList::populate(&mut map, &tables);

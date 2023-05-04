@@ -37,6 +37,7 @@ macro_rules! const_hash {
 mod ai;
 pub(crate) mod arts;
 mod drops;
+mod effects;
 pub(crate) mod enemy;
 pub(crate) mod error;
 mod map;
@@ -99,6 +100,8 @@ fn main() {
     convert_table!(package, bdats, btl_arts_en, arts);
     convert_table!(package, bdats, btl_enemy_ai, ai_profiles);
     convert_table!(package, bdats, btl_en_param_table, level_base_stats);
+    convert_table!(package, bdats, btl_enhance, effect_instances);
+    convert_table!(package, bdats, btl_enhance_eff, effects);
 
     enemy::update_refs(&mut package);
 

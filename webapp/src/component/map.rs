@@ -64,7 +64,8 @@ pub fn EnemyLocationViewer(props: &ViewerProps) -> Html {
                     &file_name,
                     locs.first().and_then(|l| l.map_name.clone()),
                     &locs,
-                ).await;
+                )
+                .await;
                 let mut new_cache = (*cache_state).clone();
                 new_cache.push(img);
                 cache_state.set(new_cache);
@@ -122,12 +123,7 @@ async fn load_image(
     points: &[Location],
 ) -> ImageData {
     log::debug!("Loading image {file_name} for {} points", points.len());
-    // TODO:
-    let file_name = if cfg!(debug_assertions) {
-        format!("/assets/{file_name}")
-    } else {
-        format!("/xc3-enemy-compendium/assets/{file_name}")
-    };
+    let file_name = format!("/xc3-enemy-compendium/assets/{file_name}");
     let req = Request::get(&file_name)
         .send()
         .await

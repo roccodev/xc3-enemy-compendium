@@ -22,6 +22,7 @@ struct EnemyArt {
     comboFlags @14 : UInt8;
     rechargeTime @15 : UInt32;
     initialRecharge @16 : UInt8;
+    areaOfEffect @17 : Bool;
 }
 
 struct HitData {

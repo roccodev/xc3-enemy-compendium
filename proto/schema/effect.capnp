@@ -2,6 +2,7 @@
 
 struct Effect {
     name @0 : Text;
+    par3 @1 : UInt16;
 }
 
 struct EffectInstance {

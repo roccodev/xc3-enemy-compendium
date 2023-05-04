@@ -1,6 +1,6 @@
 use crate::component::modal::DialogModal;
 use crate::component::table::TableListGroup;
-use crate::data::{ArtAccessor, EnemyAccessor, EnemyLink};
+use crate::data::{ArtAccessor, EffectAccessor, EnemyAccessor, EnemyLink};
 use crate::get_data_storage;
 use proto::arts_capnp::enemy_art::Which;
 use std::borrow::Cow;
@@ -33,6 +33,7 @@ pub fn ArtModal(props: &ArtProps) -> Html {
         Which::Art(art) => Cow::Borrowed(art.get_name().unwrap()),
         Which::AutoAttack(_) => Cow::Owned(format!("Auto-attack #{}", props.id)),
     };
+
     let summon_links = art
         .get_summons()
         .unwrap()
@@ -48,6 +49,16 @@ pub fn ArtModal(props: &ArtProps) -> Html {
         })
         .collect::<Vec<_>>();
 
+    let effects = art
+        .get_effects()
+        .unwrap()
+        .iter()
+        .map(|id| {
+            let effect = data.get_effect_instance(id).unwrap();
+            html!(<li>{effect}</li>)
+        })
+        .collect::<Vec<_>>();
+
     let details = vec![
         (
             "Critical Rate".into(),
@@ -58,9 +69,27 @@ pub fn ArtModal(props: &ArtProps) -> Html {
             html!(&format!("{}%", art.get_initial_recharge())),
         ),
         ("Buffs".into(), html!("--")),
-        ("Effects".into(), html!("--")),
+        (
+            "Effects".into(),
+            html!({
+                if effects.is_empty() {
+                    html!("--")
+                } else {
+                    html!(<ul>{for effects}</ul>)
+                }
+            }),
+        ),
         ("Stance".into(), html!("--")),
-        ("Summons".into(), html!({for summon_links})),
+        (
+            "Summons".into(),
+            html!({
+                if summon_links.is_empty() {
+                    html!("--")
+                } else {
+                    html!(<ul>{for summon_links}</ul>)
+                }
+            }),
+        ),
     ];
 
     html! {

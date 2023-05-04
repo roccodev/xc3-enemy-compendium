@@ -30,6 +30,7 @@ use crate::error::Result;
 
 mod arts;
 mod drops;
+mod effects;
 pub mod enemy;
 
 type PackageReader<'b> = capnp::message::TypedReader<NoAllocSliceSegments<'b>, package::Owned>;
@@ -71,6 +72,12 @@ pub trait DropTableAccessor<'b> {
     type Data;
 
     fn get_drop_table(&'b self, level: u16) -> Result<Self::Data>;
+}
+
+pub trait EffectAccessor<'b> {
+    type Data;
+
+    fn get_effect_instance(&'b self, id: u32) -> Result<Self::Data>;
 }
 
 impl<'b> DataStorage<'b> {
