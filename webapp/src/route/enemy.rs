@@ -112,18 +112,12 @@ pub fn EnemyPage(props: &EnemyPageProps) -> Html {
         <EnemyLocationViewer points={map_locations} open={map_modal_open} hide_callback={Callback::from(move |_| map_modal_state.set(false))} />
         <ArtModal id={open_art_id} open={open_art_id != 0} hide_callback={Callback::from(move |_| { art_modal_state.set(0) })} />
         <div class="row mb-3">
-            <div class="col-3">
+            <div class="col col-lg-2">
                 <EnemyOverview enemy={enemy} level={level} level_callback={level_callback} />
-            </div>
-            <div class="col-8">
-                <EnemyFieldData enemy={enemy} level={level} map_modal_callback={map_callback} />
-            </div>
-        </div>
-        <div class="row">
-            <div class="col-3">
                 <EnemyStats enemy={enemy} level={level} />
             </div>
-            <div class="col-8">
+            <div class="col col-lg-8">
+                <EnemyFieldData enemy={enemy} level={level} map_modal_callback={map_callback} />
                 <div class="row">
                     <div class="card mb-3 px-0">
                         <div class="card-header d-flex align-items-center">
@@ -148,6 +142,10 @@ pub fn EnemyPage(props: &EnemyPageProps) -> Html {
                 <div class="row">
                     <EnemyItemDrops enemy={enemy} level={level} />
                 </div>
+            </div>
+            <div class="col col-lg-2">
+                <EnemyResists enemy={enemy} />
+                <EnemyPassiveEffects enemy={enemy} />
             </div>
         </div>
         </>
@@ -175,7 +173,7 @@ fn EnemyOverview(props: &EnemyProps) -> Html {
     });
 
     html! {
-        <div class="card w-100 h-100 mb-3">
+        <div class="card w-100 mb-3">
             <div class="card-body">
                 <h5 class="card-title text-center">
                     <select class="form-select me-2" aria-label="Change level" style="width: auto; display: inline" onchange={props.level_callback.clone()}>
@@ -204,11 +202,7 @@ fn EnemyOverview(props: &EnemyProps) -> Html {
 fn EnemyStats(props: &EnemyProps) -> Html {
     let enemy = &props.enemy;
     let stats_accessor = enemy.get_stats().unwrap();
-    let level_stats = enemy.calc_stats(
-        crate::get_data_storage(),
-        props.level as u32,
-        enemy.get_is_dlc4(),
-    );
+    let level_stats = enemy.calc_stats(get_data_storage(), props.level as u32, enemy.get_is_dlc4());
     let stats = [
         ("Max HP", level_stats.max_hp),
         ("Strength", level_stats.strength),
@@ -224,14 +218,7 @@ fn EnemyStats(props: &EnemyProps) -> Html {
         ("Block Rate (Side)", stats_accessor.get_block_rate_l()),
         ("Block Rate (Back)", stats_accessor.get_block_rate_b()),
     ];
-    let resists = [
-        ("Break", stats_accessor.get_resist_break()),
-        ("Smash", stats_accessor.get_resist_smash()),
-        ("Knockback", stats_accessor.get_resist_knock()),
-        ("Blowdown", stats_accessor.get_resist_blow()),
-        ("Phys. Debuffs", stats_accessor.get_resist_debuff_phys()),
-        ("Ether Debuffs", stats_accessor.get_resist_debuff_eth()),
-    ];
+
     // TODO: effects, rage stance, etc.
 
     let stats = stats
@@ -241,6 +228,28 @@ fn EnemyStats(props: &EnemyProps) -> Html {
         .map(|(k, v)| (k.into(), v.into()))
         .collect::<Vec<_>>();
 
+    html! {
+        <div class="card w-100 mb-3">
+            <div class="card-header">{"Stats"}</div>
+            <div class="card-body">
+                <TableListGroup<AttrValue> entries={stats} />
+            </div>
+        </div>
+    }
+}
+
+#[function_component]
+fn EnemyResists(props: &EnemyProps) -> Html {
+    let enemy = &props.enemy;
+    let stats_accessor = enemy.get_stats().unwrap();
+    let resists = [
+        ("Break", stats_accessor.get_resist_break()),
+        ("Smash", stats_accessor.get_resist_smash()),
+        ("Knockback", stats_accessor.get_resist_knock()),
+        ("Blowdown", stats_accessor.get_resist_blow()),
+        ("Phys. Debuffs", stats_accessor.get_resist_debuff_phys()),
+        ("Ether Debuffs", stats_accessor.get_resist_debuff_eth()),
+    ];
     let resists = resists
         .into_iter()
         .map(|(k, v)| {
@@ -261,26 +270,12 @@ fn EnemyStats(props: &EnemyProps) -> Html {
         .collect::<Vec<_>>();
 
     html! {
-        <>
-        <div class="card w-100 mb-3">
-            <div class="card-header">{"Stats"}</div>
-            <div class="card-body">
-                <TableListGroup<AttrValue> entries={stats} />
-            </div>
-        </div>
         <div class="card w-100 mb-3">
             <div class="card-header">{"Resistances"}</div>
             <div class="card-body">
                 <TableListGroup<AttrValue> entries={resists} />
             </div>
         </div>
-        <div class="card w-100 mb-3">
-            <div class="card-header">{"Passive Effects"}</div>
-            <div class="card-body">
-                <EnemyPassiveEffects enemy={props.enemy} />
-            </div>
-        </div>
-        </>
     }
 }
 
@@ -375,9 +370,13 @@ fn EnemyFieldData(props: &EnemyProps) -> Html {
         ("CP".into(), drops.get_cp().to_string().into()),
         ("SP".into(), drops.get_sp().to_string().into()),
     ];
+    let schedule = [
+        ("Time".into(), "--".into()),
+        ("Weather".into(), "--".into()),
+    ];
     html! {
-        <div class="row">
-            <div class="col">
+        <div class="row mb-3">
+            <div class="col-xs-12 col-md ps-md-0">
                 <div class="card">
                     <div class="card-header d-flex" style={"align-items: center;"}>
                         <span class="flex-grow-1">{"Location"}</span>
@@ -386,20 +385,28 @@ fn EnemyFieldData(props: &EnemyProps) -> Html {
                     <TableListGroup<Html> entries={location} />
                 </div>
             </div>
-            <div class="col">
-                <div class="card">
+            <div class="col-xs-12 col-md">
+                <div class="card h-100">
                     <div class="card-header">
                         {"Drops"}
                     </div>
                     <TableListGroup<AttrValue> entries={drops.iter().take(2).cloned().collect::<Vec<_>>()} />
                 </div>
             </div>
-            <div class="col">
-                <div class="card">
+            <div class="col-xs-12 col-md">
+                <div class="card h-100">
                     <div class="card-header">
                         {"Drops"}
                     </div>
                     <TableListGroup<AttrValue> entries={drops.iter().skip(2).cloned().collect::<Vec<_>>()} />
+                </div>
+            </div>
+            <div class="col-xs-12 col-md pe-md-0">
+                <div class="card h-100">
+                    <div class="card-header">
+                        {"Schedule"}
+                    </div>
+                    <TableListGroup<AttrValue> entries={schedule.iter().cloned().collect::<Vec<_>>()} />
                 </div>
             </div>
         </div>
@@ -496,9 +503,24 @@ fn EnemyPassiveEffects(props: &EnemyProps) -> Html {
             "Rage Stance".into(),
             html!(<StanceView id={props.enemy.get_rage_stance()} />),
         ),
+        (
+            "Opening (FR)".into(),
+            if props.enemy.get_opening_buff() != 0 {
+                html!(data.get_buff_name(props.enemy.get_opening_buff()))
+            } else {
+                html!("--")
+            },
+        ),
     ];
 
-    html!(<TableListGroup<Html> entries={entries} />)
+    html! {
+        <div class="card mb-3">
+            <div class="card-header">{"Passive Effects"}</div>
+            <div class="card-body">
+                <TableListGroup<Html> entries={entries} />
+            </div>
+        </div>
+    }
 }
 
 impl PartialEq for EnemyProps {

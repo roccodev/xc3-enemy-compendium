@@ -87,7 +87,31 @@ pub fn ArtModal(props: &ArtProps) -> Html {
         })
         .collect::<Vec<_>>();
 
+    let frames = art
+        .get_hits()
+        .unwrap()
+        .iter()
+        .filter(|hit| hit.get_frame() != 0)
+        .map(|hit| {
+            html! {
+                <li class="breadcrumb-item">
+                    {hit.get_frame()}
+                    {(hit.get_reaction() > 0).then(|| COMBO_ICONS.get(hit.get_reaction() as usize - 1)
+                        .copied().flatten().map(Html::from)).unwrap_or_default()}
+                </li>
+            }
+        })
+        .collect::<Vec<_>>();
+
     let details = vec![
+        (
+            "Frame Data".into(),
+            html! {
+                <ol class="breadcrumb mb-0" style="--bs-breadcrumb-divider: '>';">
+                    {for frames}
+                </ol>
+            },
+        ),
         (
             "Critical Rate".into(),
             html!(&format!("{}%", 100 + art.get_crit_mod())),
@@ -95,6 +119,16 @@ pub fn ArtModal(props: &ArtProps) -> Html {
         (
             "Initial Recharge".into(),
             html!(&format!("{}%", art.get_initial_recharge())),
+        ),
+        (
+            "Area of Effect".into(),
+            html!({
+                if art.get_area_of_effect() {
+                    "Yes"
+                } else {
+                    "--"
+                }
+            }),
         ),
         (
             "Buff/Debuff".into(),
@@ -160,7 +194,7 @@ pub fn ArtsTable(enemy: &EnemyProps) -> Html {
                     <th scope="col">{"Charge"}</th>
                     <th scope="col">{"Recharge"}</th>
                     <th scope="col">{"AOE"}</th>
-                    <th scope="col">{"Buff"}</th>
+                    <th scope="col">{"Buff/Debuff"}</th>
                     <th scope="col" class="text-end">{"Effects"}</th>
                 </tr>
             </thead>

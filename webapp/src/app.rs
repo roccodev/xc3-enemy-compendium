@@ -24,7 +24,7 @@ pub fn App() -> Html {
     html! {
         <BrowserRouter>
             <Topbar />
-            <main class="container">
+            <main class="container-fluid">
                 <Switch<Routes> render={crate::route::router} />
             </main>
         </BrowserRouter>
