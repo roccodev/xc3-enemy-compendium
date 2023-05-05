@@ -21,6 +21,7 @@ use crate::component;
 use crate::data::arts::ArtIconData;
 use crate::route::Routes;
 use proto::capnp;
+use proto::capnp::message::ReaderOptions;
 use proto::capnp::serialize::NoAllocSliceSegments;
 use proto::main_capnp::package;
 use web_sys::MouseEvent;
@@ -91,10 +92,13 @@ pub trait StanceAccessor<'b> {
 
 impl<'b> DataStorage<'b> {
     pub fn from_bytes(bytes: &'b [u8]) -> Self {
+        // TODO: avoid reading multiple times
         let mut slice: &[u8] = bytes.borrow();
-        let reader =
-            capnp::serialize::read_message_from_flat_slice_no_alloc(&mut slice, Default::default())
-                .unwrap();
+        let reader = capnp::serialize::read_message_from_flat_slice_no_alloc(
+            &mut slice,
+            *ReaderOptions::new().traversal_limit_in_words(None),
+        )
+        .unwrap();
         Self {
             reader: reader.into_typed(),
         }
