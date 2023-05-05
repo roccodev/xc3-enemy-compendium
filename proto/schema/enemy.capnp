@@ -47,6 +47,7 @@ struct Enemy {
     summonedBy @23 : List(UInt32);
     rageStance @24 : UInt32;
     openingBuff @25 : UInt32;
+    autoAttackSlots @26 : List(UInt32);
 }
 
 struct EnemyStats {

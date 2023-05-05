@@ -183,6 +183,7 @@ pub fn ArtModal(props: &ArtProps) -> Html {
 #[function_component]
 pub fn ArtsTable(enemy: &EnemyProps) -> Html {
     let arts = enemy.enemy.get_art_slots().unwrap();
+    let auto_attacks = enemy.enemy.get_auto_attack_slots().unwrap();
     let data = get_data_storage();
     let callback = enemy.art_modal_callback.as_ref().unwrap();
     html! {
@@ -199,7 +200,7 @@ pub fn ArtsTable(enemy: &EnemyProps) -> Html {
                 </tr>
             </thead>
             <tbody>
-                {arts.iter().filter(|&i| i != 0).map(|art| {
+                {auto_attacks.iter().chain(arts.iter()).filter(|&i| i != 0).map(|art| {
                     let link = data.get_art_link(art);
                     let art = match data.get_art_data(art) {
                         Ok(art) => art,

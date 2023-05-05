@@ -164,6 +164,13 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
         self.set_weakness(weakness);
         self.reborrow().init_stats().from_bdat(&btl_enemy_row)?;
 
+        let auto_attacks: Vec<u32> = (0..=2)
+            .map(|slot| {
+                btl_enemy_row
+                    .get(hash!(&format!("AutoSlot{slot}")))
+                    .into_integer()
+            })
+            .collect();
         let arts: Vec<u32> = (0..16)
             .into_iter()
             .map(|slot| {
@@ -182,6 +189,12 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
             })
             .filter(|&n| n != 0)
             .collect();
+
+        self.reborrow()
+            .init_auto_attack_slots(auto_attacks.len() as u32)
+            .as_slice()
+            .unwrap()
+            .copy_from_slice(&auto_attacks);
 
         self.reborrow()
             .init_art_slots(arts.len() as u32)
