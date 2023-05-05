@@ -24,6 +24,7 @@ impl<'t> FromBdat<'t> for proto::arts_capnp::enemy_art::Builder<'_> {
         self.set_accuracy_mod(bdat.get(const_hash!("HitRev")).into_integer() as u8);
         self.set_crit_mod(bdat.get(const_hash!("CriRev")).into_integer() as u8);
         self.set_charge_gauge(bdat.get(const_hash!("CastStartFrm")).into_integer() > 0);
+        self.set_area_of_effect(bdat.get(const_hash!("RangeType")).into_integer() != 0);
 
         let mut combo_flags = 0u8;
         {

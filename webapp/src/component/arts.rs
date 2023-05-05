@@ -1,12 +1,27 @@
 use crate::component::effects::{EffectList, StanceView};
 use crate::component::modal::DialogModal;
 use crate::component::table::TableListGroup;
+use crate::data::arts::ArtIconData;
 use crate::data::{ArtAccessor, EffectAccessor, EnemyAccessor, EnemyLink};
 use crate::get_data_storage;
+use crate::route::enemy::EnemyProps;
+use once_cell::sync::Lazy;
 use proto::arts_capnp::enemy_art::Which;
 use std::borrow::Cow;
 use yew::prelude::*;
 use yew_octicons::{Icon, IconKind};
+
+static COMBO_ICONS: Lazy<[Option<Icon>; 7]> = Lazy::new(|| {
+    [
+        Some(Icon::new(IconKind::Columns)),
+        Some(Icon::new(IconKind::Sync)),
+        Some(Icon::new(IconKind::ArrowUp)),
+        Some(Icon::new(IconKind::ArrowDown)),
+        Some(Icon::new(IconKind::StarFill)),
+        Some(Icon::new(IconKind::Gear)),
+        None,
+    ]
+});
 
 #[derive(Properties, PartialEq)]
 pub struct ArtProps {
@@ -21,6 +36,18 @@ struct StatsProps {
     icon: Html,
     name: AttrValue,
     value: AttrValue,
+}
+
+pub fn get_combo_icons(icons: &ArtIconData) -> Html {
+    (1usize..=7)
+        .filter_map(|i| {
+            if icons.combo_flags & (1 << i) != 0 {
+                COMBO_ICONS[i - 1]
+            } else {
+                None
+            }
+        })
+        .collect::<Html>()
 }
 
 #[function_component]
@@ -116,6 +143,55 @@ pub fn ArtModal(props: &ArtProps) -> Html {
             </div>
             <TableListGroup<Html> entries={details} />
         </DialogModal>
+    }
+}
+
+#[function_component]
+pub fn ArtsTable(enemy: &EnemyProps) -> Html {
+    let arts = enemy.enemy.get_art_slots().unwrap();
+    let data = get_data_storage();
+    let callback = enemy.art_modal_callback.as_ref().unwrap();
+    html! {
+        <table class="table table-sm table-striped h-50">
+            <thead>
+                <tr>
+                    <th scope="col">{"Name"}</th>
+                    <th scope="col">{"Damage"}</th>
+                    <th scope="col">{"Charge"}</th>
+                    <th scope="col">{"Recharge"}</th>
+                    <th scope="col">{"AOE"}</th>
+                    <th scope="col">{"Buff"}</th>
+                    <th scope="col" class="text-end">{"Effects"}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {arts.iter().filter(|&i| i != 0).map(|art| {
+                    let link = data.get_art_link(art);
+                    let art = match data.get_art_data(art) {
+                        Ok(art) => art,
+                        Err(_) => return html!(<tr><td colspan="7">{"Unknown Art #"}{art}</td></tr>)
+                    };
+                    let effects_no = art.get_effects().map(|e| e.len()).unwrap_or_default();
+                    html! {
+                        <tr>
+                            <td>{{
+                                    let callback = callback.clone();
+                                    link.html_with_callback(Callback::from(move |_| {
+                                        callback.set(art.get_id());
+                                    }), false)
+                                }}
+                            </td>
+                            <td>{format!("{}%", art.get_dmg_multiplier())}</td>
+                            <td>{format!("{}%", art.get_initial_recharge())}</td>
+                            <td>{format!("{:.1}s", art.get_recharge_time() as f64 / 30f64)}</td>
+                            <td>{if art.get_area_of_effect() { "Yes" } else { "--" }}</td>
+                            <td>{if art.get_buff_debuff() == 0 { Cow::Borrowed("--") } else { data.get_buff_name(art.get_buff_debuff()) }}</td>
+                            <td class="text-end">{get_combo_icons(&ArtIconData {combo_flags: art.get_combo_flags() })}</td>
+                        </tr>
+                    }
+                }).collect::<Html>()}
+            </tbody>
+        </table>
     }
 }
 

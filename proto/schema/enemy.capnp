@@ -46,6 +46,7 @@ struct Enemy {
     isDlc4 @22 : Bool;
     summonedBy @23 : List(UInt32);
     rageStance @24 : UInt32;
+    openingBuff @25 : UInt32;
 }
 
 struct EnemyStats {

@@ -8,17 +8,10 @@ use crate::error::Error;
 
 use super::{ArtAccessor, ArtLink, DataStorage, RefLink};
 
-pub static COMBO_ICONS: Lazy<[Option<Icon>; 7]> = Lazy::new(|| {
-    [
-        Some(Icon::new(IconKind::Columns)),
-        Some(Icon::new(IconKind::Sync)),
-        Some(Icon::new(IconKind::ArrowUp)),
-        Some(Icon::new(IconKind::ArrowDown)),
-        Some(Icon::new(IconKind::StarFill)),
-        Some(Icon::new(IconKind::Gear)),
-        None,
-    ]
-});
+#[derive(Clone)]
+pub struct ArtIconData {
+    pub combo_flags: u8,
+}
 
 impl<'b> ArtAccessor<'b> for DataStorage<'b> {
     type Data = arts_capnp::enemy_art::Reader<'b>;
@@ -49,9 +42,11 @@ impl<'b> ArtAccessor<'b> for DataStorage<'b> {
                     _ => Cow::Owned(format!("Unknown Art #{id}")),
                 },
             },
-            combo_flags: art_data
-                .map(|art| art.get_combo_flags())
-                .unwrap_or_default(),
+            icon_data: ArtIconData {
+                combo_flags: art_data
+                    .map(|art| art.get_combo_flags())
+                    .unwrap_or_default(),
+            },
         }
     }
 }

@@ -4,7 +4,7 @@ use yew::prelude::*;
 use yew_router::prelude::*;
 use yew_router::Routable;
 
-mod enemy;
+pub mod enemy;
 mod list;
 
 #[derive(Routable, Clone, PartialEq, Debug)]

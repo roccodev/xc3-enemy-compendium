@@ -97,9 +97,7 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
         .unwrap();
 
         let dlc4 = weakness != EnemyWeaknessDlc4::None
-            || locations
-                .iter()
-                .any(|loc| loc.map_id == 79 || loc.map_id == 80);
+            || locations.iter().any(|loc| (79..=82).contains(&loc.map_id));
         if dlc4 {
             self.set_is_dlc4(true);
         } else {

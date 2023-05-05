@@ -1,4 +1,4 @@
-use crate::component::arts::ArtModal;
+use crate::component::arts::{ArtModal, ArtsTable};
 use crate::component::effects::{EffectList, StanceView};
 use crate::component::map::{EnemyLocationViewer, Location};
 use crate::component::table::TableListGroup;
@@ -21,8 +21,8 @@ pub struct EnemyPageProps {
 }
 
 #[derive(Properties)]
-struct EnemyProps {
-    enemy: enemy::Reader<'static>,
+pub struct EnemyProps {
+    pub enemy: enemy::Reader<'static>,
     #[prop_or_default]
     level: u16,
     #[prop_or_default]
@@ -30,7 +30,7 @@ struct EnemyProps {
     #[prop_or_default]
     map_modal_callback: Callback<MouseEvent>,
     #[prop_or_default]
-    art_modal_callback: Option<UseStateHandle<u32>>,
+    pub art_modal_callback: Option<UseStateHandle<u32>>,
 }
 
 #[function_component]
@@ -39,6 +39,7 @@ pub fn EnemyPage(props: &EnemyPageProps) -> Html {
     let level_state = use_state_eq(|| (enemy.get_fld_id(), enemy.get_default_level()));
     let map_modal_state = use_state_eq(|| false);
     let art_modal_state = use_state_eq(|| 0);
+    let ai_profiles_state = use_state(|| false);
 
     let level_callback = {
         let level = level_state.clone();
@@ -91,6 +92,20 @@ pub fn EnemyPage(props: &EnemyPageProps) -> Html {
 
     let open_art_id = *art_modal_state;
     let art_modal_callback = art_modal_state.clone();
+    let show_ai_profiles = *ai_profiles_state;
+
+    let arts_btn_class = |ai| {
+        if ai == show_ai_profiles {
+            "btn btn-outline-secondary active"
+        } else {
+            "btn btn-outline-secondary"
+        }
+    };
+
+    let arts_btn_callback = |ai| {
+        let state = ai_profiles_state.clone();
+        Callback::from(move |_| state.set(ai))
+    };
 
     html! {
         <>
@@ -110,7 +125,25 @@ pub fn EnemyPage(props: &EnemyPageProps) -> Html {
             </div>
             <div class="col-8">
                 <div class="row">
-                    <EnemyAiProfiles enemy={enemy} art_modal_callback={art_modal_callback} />
+                    <div class="card mb-3 px-0">
+                        <div class="card-header d-flex align-items-center">
+                            <span>{"Available arts"}</span>
+                            <span class="flex-grow-1"></span>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class={arts_btn_class(false)}
+                                    onclick={arts_btn_callback(false)}>{"Arts"}</button>
+                                <button type="button" class={arts_btn_class(true)}
+                                    onclick={arts_btn_callback(true)}>{"AI Profiles"}</button>
+                            </div>
+                        </div>
+                        <div class="card-body" style="max-height: 22rem; overflow: auto">
+                            {if show_ai_profiles {
+                                html!(<EnemyAiProfiles enemy={enemy} art_modal_callback={art_modal_callback} />)
+                            } else {
+                                html!(<ArtsTable enemy={enemy} art_modal_callback={art_modal_callback} />)
+                            }}
+                        </div>
+                    </div>
                 </div>
                 <div class="row">
                     <EnemyItemDrops enemy={enemy} level={level} />
@@ -256,56 +289,51 @@ fn EnemyAiProfiles(props: &EnemyProps) -> Html {
     let ai_profiles = props.enemy.get_art_profiles();
     let callback = props.art_modal_callback.clone().unwrap();
     html! {
-        <div class="card mb-3 px-0">
-            <div class="card-header">{"Available arts"}</div>
-            <div class="card-body" style="max-height: 22rem; overflow: auto">
-                <table class="table table-sm table-striped h-50">
-                    <thead>
-                        <tr>
-                            <th scope="col">{"Min. Level"}</th>
-                            <th scope="col">{"Max. HP"}</th>
-                            <th scope="col">{"Enraged"}</th>
-                            <th scope="col">{"Nearby Enemy"}</th>
-                            <th scope="col">{"Max. Enemy Count"}</th>
-                            <th scope="col">{"Art Used"}</th>
-                            <th scope="col">{"Time Elapsed"}</th>
-                            <th scope="col" class="text-end">{"Arts"}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {ai_profiles.into_iter().map(|profile| html! {
-                            <tr>
-                                <td>{if profile.min_level == 0 { Cow::Borrowed("--") } else { Cow::Owned(profile.min_level.to_string()) }}</td>
-                                <td>{if profile.max_hp == 0 { Cow::Borrowed("--") } else { Cow::Owned(format!("{}%", profile.max_hp)) }}</td>
-                                <td>{if profile.enraged { "Yes" } else { "--" }}</td>
-                                <td>{match profile.nearby_enemy { Some(enemy) => enemy.into(), None => html! {<>{"--"}</>} }}</td>
-                                <td>{if profile.enemy_count == 0 { Cow::Borrowed("--") } else { Cow::Owned(profile.enemy_count.to_string()) }}</td>
-                                <td>{match profile.used_art {
-                                    Some(art) => {
-                                        let callback = callback.clone();
-                                        art.html_with_callback(Callback::from(move |_| {
-                                            callback.set(art.art.id);
-                                        }))
-                                    }
-                                    None => html! {<>{"--"}</>}
-                                }}</td>
-                                <td>{if profile.battle_time == 0 { Cow::Borrowed("--") } else { Cow::Owned(format!("{}s", profile.battle_time)) }}</td>
-                                <td class="text-end">{profile.arts.into_iter()
-                                    .enumerate()
-                                    .map(|(i, art)| {
-                                        let callback = callback.clone();
-                                        let html = art.html_with_callback(Callback::from(move |_| {
-                                            callback.set(art.art.id);
-                                        }));
-                                        if i == 0 { html } else { html!(<>{", "}{html}</>)}
-                                    }).collect::<Html>()
-                                }</td>
-                            </tr>
-                        }).collect::<Html>()}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+        <table class="table table-sm table-striped h-50">
+            <thead>
+                <tr>
+                    <th scope="col">{"Min. Level"}</th>
+                    <th scope="col">{"Max. HP"}</th>
+                    <th scope="col">{"Enraged"}</th>
+                    <th scope="col">{"Nearby Enemy"}</th>
+                    <th scope="col">{"Max. Enemies"}</th>
+                    <th scope="col">{"Art Used"}</th>
+                    <th scope="col">{"Time Elapsed"}</th>
+                    <th scope="col" class="text-end">{"Arts"}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {ai_profiles.into_iter().map(|profile| html! {
+                    <tr>
+                        <td>{if profile.min_level == 0 { Cow::Borrowed("--") } else { Cow::Owned(profile.min_level.to_string()) }}</td>
+                        <td>{if profile.max_hp == 0 { Cow::Borrowed("--") } else { Cow::Owned(format!("{}%", profile.max_hp)) }}</td>
+                        <td>{if profile.enraged { "Yes" } else { "--" }}</td>
+                        <td>{match profile.nearby_enemy { Some(enemy) => enemy.into(), None => html! {<>{"--"}</>} }}</td>
+                        <td>{if profile.enemy_count == 0 { Cow::Borrowed("--") } else { Cow::Owned(profile.enemy_count.to_string()) }}</td>
+                        <td>{match profile.used_art {
+                            Some(art) => {
+                                let callback = callback.clone();
+                                art.html_with_callback_and_icons(Callback::from(move |_| {
+                                    callback.set(art.art.id);
+                                }))
+                            }
+                            None => html! {<>{"--"}</>}
+                        }}</td>
+                        <td>{if profile.battle_time == 0 { Cow::Borrowed("--") } else { Cow::Owned(format!("{}s", profile.battle_time)) }}</td>
+                        <td class="text-end">{profile.arts.into_iter()
+                            .enumerate()
+                            .map(|(i, art)| {
+                                let callback = callback.clone();
+                                let html = art.html_with_callback_and_icons(Callback::from(move |_| {
+                                    callback.set(art.art.id);
+                                }));
+                                if i == 0 { html } else { html!(<>{", "}{html}</>)}
+                            }).collect::<Html>()
+                        }</td>
+                    </tr>
+                }).collect::<Html>()}
+            </tbody>
+        </table>
     }
 }
 

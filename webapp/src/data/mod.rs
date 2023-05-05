@@ -17,6 +17,8 @@
 
 use std::borrow::{Borrow, Cow};
 
+use crate::component;
+use crate::data::arts::ArtIconData;
 use crate::route::Routes;
 use proto::capnp;
 use proto::capnp::serialize::NoAllocSliceSegments;
@@ -28,7 +30,7 @@ use yew_router::components::Link;
 
 use crate::error::Result;
 
-mod arts;
+pub mod arts;
 mod drops;
 mod effects;
 pub mod enemy;
@@ -48,7 +50,7 @@ pub struct RefLink<'b> {
 #[derive(Clone)]
 pub struct ArtLink<'b> {
     pub art: RefLink<'b>,
-    pub combo_flags: u8,
+    pub icon_data: ArtIconData,
 }
 
 #[derive(Clone)]
@@ -104,16 +106,16 @@ impl<'b> DataStorage<'b> {
 }
 
 impl<'b> ArtLink<'b> {
-    pub fn html_with_callback(&self, callback: Callback<MouseEvent>) -> Html {
-        let icons = (1usize..=7)
-            .filter_map(|i| {
-                if self.combo_flags & (1 << i) != 0 {
-                    arts::COMBO_ICONS[i - 1]
-                } else {
-                    None
-                }
-            })
-            .collect::<Html>();
+    pub fn html_with_callback_and_icons(&self, callback: Callback<MouseEvent>) -> Html {
+        self.html_with_callback(callback, true)
+    }
+
+    pub fn html_with_callback(&self, callback: Callback<MouseEvent>, icons: bool) -> Html {
+        let icons = if icons {
+            component::arts::get_combo_icons(&self.icon_data)
+        } else {
+            html!()
+        };
         html! {
             <>
             <a href="javascript:void(0);" onclick={callback}>
