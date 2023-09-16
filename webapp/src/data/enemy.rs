@@ -23,6 +23,7 @@ pub struct AiProfile<'b> {
     pub battle_time: u32,
     pub condition: Option<ConditionType>,
     pub arts: Vec<ArtLink<'b>>,
+    pub fld_cond: u32,
 }
 
 pub trait StatsAccessor {
@@ -115,6 +116,7 @@ impl<'b> ArtsProfileAccessor<'b> for enemy_capnp::enemy::Reader<'b> {
                         .then(|| storage.get_art_link(ai_profile.get_art_used())),
                     enemy_count: ai_profile.get_number_of_enemies(),
                     battle_time: ai_profile.get_time_elapsed(),
+                    fld_cond: ai_profile.get_fld_cond(),
                     condition: None,
                     arts,
                 }

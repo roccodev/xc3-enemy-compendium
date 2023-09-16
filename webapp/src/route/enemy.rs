@@ -315,16 +315,19 @@ fn EnemyAiProfiles(props: &EnemyProps) -> Html {
                             None => html! {<>{"--"}</>}
                         }}</td>
                         <td>{if profile.battle_time == 0 { Cow::Borrowed("--") } else { Cow::Owned(format!("{}s", profile.battle_time)) }}</td>
-                        <td class="text-end">{profile.arts.into_iter()
-                            .enumerate()
-                            .map(|(i, art)| {
-                                let callback = callback.clone();
-                                let html = art.html_with_callback_and_icons(Callback::from(move |_| {
-                                    callback.set(art.art.id);
-                                }));
-                                if i == 0 { html } else { html!(<>{", "}{html}</>)}
-                            }).collect::<Html>()
-                        }</td>
+                        <td class="text-end">
+                            {if profile.fld_cond == 0 { Cow::Borrowed("") } else { Cow::Owned(format!("(Condition {}) ", profile.fld_cond))} }
+                            {profile.arts.into_iter()
+                                .enumerate()
+                                .map(|(i, art)| {
+                                    let callback = callback.clone();
+                                    let html = art.html_with_callback_and_icons(Callback::from(move |_| {
+                                        callback.set(art.art.id);
+                                    }));
+                                    if i == 0 { html } else { html!(<>{", "}{html}</>)}
+                                }).collect::<Html>()
+                            }
+                        </td>
                     </tr>
                 }).collect::<Html>()}
             </tbody>
