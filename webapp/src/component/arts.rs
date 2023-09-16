@@ -2,9 +2,10 @@ use crate::component::effects::{EffectList, StanceView};
 use crate::component::modal::DialogModal;
 use crate::component::table::TableListGroup;
 use crate::data::arts::ArtIconData;
-use crate::data::{ArtAccessor, EffectAccessor, EnemyAccessor, EnemyLink};
+use crate::data::{ArtAccessor, DataStorage, EffectAccessor, EnemyAccessor, EnemyLink};
 use crate::get_data_storage;
 use crate::route::enemy::EnemyProps;
+use itertools::Itertools;
 use once_cell::sync::Lazy;
 use proto::arts_capnp::enemy_art::Which;
 use std::borrow::Cow;
@@ -130,14 +131,7 @@ pub fn ArtModal(props: &ArtProps) -> Html {
                 }
             }),
         ),
-        (
-            "Buff/Debuff".into(),
-            if art.get_buff_debuff() != 0 {
-                html!(data.get_buff_name(art.get_buff_debuff()))
-            } else {
-                html!("--")
-            },
-        ),
+        ("Buffs/Debuffs".into(), format_buffs(data, &art)),
         (
             "Effects".into(),
             html!(<EffectList ids={art.get_effects().unwrap().into_iter().collect::<Vec<_>>()} />),
@@ -195,7 +189,7 @@ pub fn ArtsTable(enemy: &EnemyProps) -> Html {
                     <th scope="col">{"Charge"}</th>
                     <th scope="col">{"Recharge"}</th>
                     <th scope="col">{"AOE"}</th>
-                    <th scope="col">{"Buff/Debuff"}</th>
+                    <th scope="col">{"Buffs/Debuffs"}</th>
                     <th scope="col" class="text-end">{"Effects"}</th>
                 </tr>
             </thead>
@@ -220,7 +214,7 @@ pub fn ArtsTable(enemy: &EnemyProps) -> Html {
                             <td>{format!("{}%", art.get_initial_recharge())}</td>
                             <td>{format!("{:.1}s", art.get_recharge_time() as f64 / 30f64)}</td>
                             <td>{if art.get_area_of_effect() { "Yes" } else { "--" }}</td>
-                            <td>{if art.get_buff_debuff() == 0 { Cow::Borrowed("--") } else { data.get_buff_name(art.get_buff_debuff()) }}</td>
+                            <td>{format_buffs(data, &art)}</td>
                             <td class="text-end">{get_combo_icons(&ArtIconData {combo_flags: art.get_combo_flags() })}</td>
                         </tr>
                     }
@@ -241,4 +235,21 @@ fn StatsBig(props: &StatsProps) -> Html {
             </div>
         </div>
     }
+}
+
+fn format_buffs<'d>(
+    data: &'d DataStorage,
+    art: &'d <DataStorage<'d> as ArtAccessor<'d>>::Data,
+) -> Html {
+    let buffs = art.get_buff_debuffs().unwrap();
+    if buffs.is_empty() {
+        return html!("--");
+    }
+    Itertools::intersperse(
+        buffs
+            .into_iter()
+            .map(|buff| html!(data.get_buff_name(buff))),
+        html!(", "),
+    )
+    .collect::<Html>()
 }

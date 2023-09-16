@@ -9,7 +9,7 @@ struct EnemyArt {
         autoAttack @2 :Void;
     }
     specialEffect @3 : UInt8;
-    buffDebuff @4 : UInt32;
+    removedBuffDebuff @4 : UInt32;
     accuracyMod @5 : UInt8;
     critMod @6 : UInt8;
     chargeGauge @7 : Bool;
@@ -23,6 +23,7 @@ struct EnemyArt {
     rechargeTime @15 : UInt32;
     initialRecharge @16 : UInt8;
     areaOfEffect @17 : Bool;
+    buffDebuffs @18 : List(UInt32);
 }
 
 struct HitData {

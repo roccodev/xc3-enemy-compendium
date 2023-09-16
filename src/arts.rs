@@ -19,7 +19,23 @@ impl<'t> FromBdat<'t> for proto::arts_capnp::enemy_art::Builder<'_> {
         }
 
         self.set_special_effect(bdat.get(const_hash!("ArtsSpEffect")).into_integer() as u8);
-        self.set_buff_debuff(bdat.get(const_hash!("ArtsBuffDebuff")).into_integer());
+
+        let buffs = [
+            const_hash!("ArtsBuffDebuff"),
+            const_hash!("ArtsBuffDebuff2"),
+        ]
+        .into_iter()
+        .filter_map(|hash| {
+            let buff = bdat.get(hash).into_integer();
+            (buff != 0).then_some(buff)
+        })
+        .collect::<Vec<_>>();
+        self.reborrow()
+            .init_buff_debuffs(buffs.len().try_into().unwrap())
+            .as_slice()
+            .unwrap()
+            .copy_from_slice(&buffs);
+
         // TODO: BuffDebuff & SetUp name
         self.set_accuracy_mod(bdat.get(const_hash!("HitRev")).into_integer() as u8);
         self.set_crit_mod(bdat.get(const_hash!("CriRev")).into_integer() as u8);
