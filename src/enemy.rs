@@ -23,6 +23,7 @@ use proto::enemy_capnp::enemy_location::Reader;
 use proto::enemy_capnp::{enemy_location, EnemyType, EnemyWeaknessDlc4};
 use proto::main_capnp::package::Builder;
 
+use crate::tables::BdatInt;
 use crate::{
     drops,
     error::{Error, Result},
@@ -218,6 +219,36 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
             &levels,
             family.try_into().unwrap(),
             dlc4,
+        );
+
+        let move_table = &bdat.tables.fld_en_move;
+        let move_row = move_table.row(
+            bdat.get(const_hash!("IdMove"))
+                .into_integer()
+                .try_into()
+                .unwrap(),
+        );
+
+        self.set_has_lv_attack(bdat.row.get_int(const_hash!("FlgLevAttack")) != 0);
+        self.set_has_sight_sense(move_row.get_int(Label::Hash(0x0116D6DA)) != 0);
+        self.set_has_distance_sense(move_row.get_int(Label::Hash(0x42FEBB25)) != 0);
+        self.set_sight_sense_max_dist(
+            move_row
+                .get_int(Label::Hash(0xB720CB09))
+                .try_into()
+                .unwrap(),
+        );
+        self.set_sight_sense_angle(
+            move_row
+                .get_int(Label::Hash(0x3DE87A56))
+                .try_into()
+                .unwrap(),
+        );
+        self.set_distance_sense(
+            move_row
+                .get_int(Label::Hash(0xCE325FF9))
+                .try_into()
+                .unwrap(),
         );
 
         Ok(())

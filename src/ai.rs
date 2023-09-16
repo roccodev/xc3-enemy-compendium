@@ -16,13 +16,18 @@ impl<'t> FromBdat<'t> for proto::ai_capnp::ai_profile::Builder<'_> {
         let mut enabled_arts = 0u16;
         let en_arts_1 = bdat.get(const_hash!("EnemyUseArts01")).into_integer();
         if en_arts_1 != 255 {
-            enabled_arts |= 1 << en_arts_1;
+            if en_arts_1 < 16 {
+                enabled_arts |= 1 << en_arts_1;
+            }
         }
         for id in 2..=16 {
             let art_idx = bdat
                 .get(hash!(&format!("EnemyUseArts{id:02}")))
                 .into_integer();
             if art_idx != 0 && art_idx != 255 {
+                if art_idx >= 16 {
+                    continue;
+                }
                 enabled_arts |= 1 << art_idx;
             }
         }

@@ -370,9 +370,35 @@ fn EnemyFieldData(props: &EnemyProps) -> Html {
         ("CP".into(), drops.get_cp().to_string().into()),
         ("SP".into(), drops.get_sp().to_string().into()),
     ];
-    let schedule = [
-        ("Time".into(), "--".into()),
-        ("Weather".into(), "--".into()),
+
+    let senses = [
+        props.enemy.get_has_sight_sense().then(|| {
+            let dist = props.enemy.get_sight_sense_max_dist();
+            let angle = props.enemy.get_sight_sense_angle();
+            format!("Sight ({dist}m, {angle}°)").into()
+        }),
+        (props.enemy.get_has_distance_sense() && props.enemy.get_has_sight_sense())
+            .then(|| Cow::Borrowed(", ")),
+        props.enemy.get_has_distance_sense().then(|| {
+            let dist = props.enemy.get_distance_sense();
+            format!("Dist. ({dist}m)").into()
+        }),
+    ];
+
+    let senses = [
+        (
+            "Type".into(),
+            senses.into_iter().flatten().collect::<String>().into(),
+        ),
+        (
+            "Sense Any Level".into(),
+            if props.enemy.get_has_lv_attack() {
+                "Yes"
+            } else {
+                "No"
+            }
+            .into(),
+        ),
     ];
     html! {
         <div class="row mb-3">
@@ -404,9 +430,9 @@ fn EnemyFieldData(props: &EnemyProps) -> Html {
             <div class="col-xs-12 col-md pe-md-0">
                 <div class="card h-100">
                     <div class="card-header">
-                        {"Schedule"}
+                        {"Senses"}
                     </div>
-                    <TableListGroup<AttrValue> entries={schedule.iter().cloned().collect::<Vec<_>>()} />
+                    <TableListGroup<AttrValue> entries={senses.iter().cloned().collect::<Vec<_>>()} />
                 </div>
             </div>
         </div>

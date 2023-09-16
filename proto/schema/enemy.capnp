@@ -48,6 +48,12 @@ struct Enemy {
     rageStance @24 : UInt32;
     openingBuff @25 : UInt32;
     autoAttackSlots @26 : List(UInt32);
+    hasLvAttack @27 : Bool;
+    hasSightSense @28 : Bool;
+    hasDistanceSense @29 : Bool;
+    sightSenseMaxDist @30 : UInt16;
+    sightSenseAngle @31 : UInt16;
+    distanceSense @32 : UInt16;
 }
 
 struct EnemyStats {

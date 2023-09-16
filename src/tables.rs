@@ -60,6 +60,7 @@ pub struct Tables {
     pub btl_chsu_enemy_table: Option<RawTable>,
     pub btl_en_summon: RawTable,
     pub btl_buff_debuff: RawTable,
+    pub fld_en_move: RawTable,
 
     pub msg_enemy_name: RawTable,
     pub msg_npc_name: RawTable,
@@ -230,6 +231,7 @@ impl Tables {
             btl_chsu_enemy_table: map.remove(&const_hash!("BTL_ChSU_EnemyTable")),
             btl_en_summon: map.remove(&const_hash!("BTL_EnSummon")).unwrap(),
             btl_buff_debuff: map.remove(&const_hash!("BTL_BuffDeBuff")).unwrap(),
+            fld_en_move: map.remove(&const_hash!("FLD_EnMove")).unwrap(),
 
             msg_enemy_name: map.remove(&const_hash!("msg_enemy_name")).unwrap(),
             msg_npc_name: map.remove(&const_hash!("msg_npc_name")).unwrap(),
