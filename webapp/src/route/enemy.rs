@@ -8,7 +8,7 @@ use crate::data::{
 };
 use crate::get_data_storage;
 use image::Rgb;
-use proto::enemy_capnp::enemy;
+use proto::enemy_capnp::{enemy, EnemyQualifier};
 use std::{borrow::Cow, collections::HashSet};
 use wasm_bindgen::JsCast;
 use web_sys::{EventTarget, HtmlSelectElement};
@@ -82,10 +82,11 @@ pub fn EnemyPage(props: &EnemyPageProps) -> Html {
                 .map(Into::into),
             img_x: loc.get_x(),
             img_z: loc.get_z(),
-            color: if loc.get_elite() {
-                Rgb([0, 0, 255])
-            } else {
-                Rgb([0, 255, 0])
+            color: match loc.get_qualifier().unwrap_or(EnemyQualifier::None) {
+                EnemyQualifier::None => Rgb([0, 255, 0]),
+                EnemyQualifier::Elite => Rgb([0, 0, 255]),
+                EnemyQualifier::Ally => Rgb([128, 255, 255]),
+                EnemyQualifier::AlwaysNoTarget => Rgb([0, 0, 0]),
             },
         })
         .collect::<Vec<_>>();

@@ -99,11 +99,18 @@ enum EnemyWeaknessDlc4 {
     air @4;
 }
 
+enum EnemyQualifier {
+    none @0;
+    elite @1;
+    ally @2;
+    alwaysNoTarget @3;
+}
+
 struct EnemyLocation {
     map @0 : Text;
     location @1 : Text;
     x @2 : UInt32;
     z @3 : UInt32;
-    elite @4 : Bool;
+    qualifier @4 : EnemyQualifier;
     imgFile @5 : Text;
 }

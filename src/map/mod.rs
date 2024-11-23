@@ -1,5 +1,6 @@
 use crate::tables::{BdatInt, BdatName, Tables};
 use bdat::{hash::PreHashedMap, Label, RawTable, RowRef};
+use proto::enemy_capnp::EnemyQualifier;
 use std::{collections::HashMap, rc::Rc};
 
 pub mod images;
@@ -12,14 +13,14 @@ pub struct MapList {
     preset_locations: HashMap<u32, EnemyLocation>,
 }
 
-#[derive(Default, Clone)]
+#[derive(Clone)]
 pub struct EnemyLocation {
     pub coords: (f32, f32, f32),
     pub count: u32,
     pub level_correction: i16,
     pub region_name: Option<Rc<str>>,
     pub location_name: Option<Rc<str>>,
-    pub elite: bool,
+    pub qualifier: EnemyQualifier,
     pub map_id: u32,
 }
 
@@ -85,6 +86,7 @@ impl MapList {
                     known_locations.extend(EnemyLocation::bare(
                         Rc::clone(&region_names[&(map.id() as u32)]),
                         &row,
+                        tables,
                     ));
                 }
             }
@@ -114,19 +116,26 @@ impl MapList {
     }
 
     pub fn get_gimmick_enemies(&self) -> HashMap<u32, Vec<u32>> {
-        self.enemy_gimmicks.iter().map(|(id, table)| {
-            let row = table.get_row_by_hash(*id).unwrap();
-            let enemies = (1..=6)
-                .map(|i| row.get_int(hash!(&format!("EnemyID{i}"))))
-                .filter(|&en| en != 0)
-                .collect();
-            (*id, enemies)
-        }).collect()
+        self.enemy_gimmicks
+            .iter()
+            .map(|(id, table)| {
+                let row = table.get_row_by_hash(*id).unwrap();
+                let enemies = (1..=6)
+                    .map(|i| row.get_int(hash!(&format!("EnemyID{i}"))))
+                    .filter(|&en| en != 0)
+                    .collect();
+                (*id, enemies)
+            })
+            .collect()
     }
 }
 
 impl EnemyLocation {
-    fn bare(region_name: Rc<str>, gimmick_row: &RowRef) -> Vec<(u32, EnemyLocation)> {
+    fn bare(
+        region_name: Rc<str>,
+        gimmick_row: &RowRef,
+        tables: &Tables,
+    ) -> Vec<(u32, EnemyLocation)> {
         let enemy_columns: [EnemyColumn; 6] = (1..=6)
             .map(|i| EnemyColumn {
                 id: hash!(&format!("EnemyID{i}")),
@@ -137,18 +146,40 @@ impl EnemyLocation {
             .collect::<Vec<_>>()
             .try_into()
             .unwrap();
+        let ally = gimmick_row.get_int(const_hash!("LegionFlg")) == 1;
+        let condition = gimmick_row.get_int(const_hash!("Condition"));
+        let mut condition_no_target_id = gimmick_row.get_int(const_hash!("ConditionNoTarget"));
+        if condition_no_target_id != 0 {
+            condition_no_target_id = tables
+                .fld_condition_list
+                .get_row_by_hash(condition_no_target_id)
+                .unwrap()
+                .id()
+                .try_into()
+                .unwrap();
+        }
+        let never_targetable = condition != 0 && condition == condition_no_target_id;
 
         let mut result = vec![];
 
         for columns in &enemy_columns {
             let enemy_id = gimmick_row.get_int(columns.id.clone());
+            let qualifier = if ally {
+                EnemyQualifier::Ally
+            } else if never_targetable {
+                EnemyQualifier::AlwaysNoTarget
+            } else if gimmick_row.get_int(columns.elite.clone()) == 1 {
+                EnemyQualifier::Elite
+            } else {
+                EnemyQualifier::None
+            };
             let location = EnemyLocation {
                 coords: (0.0, 0.0, 0.0),
                 region_name: Some(region_name.clone()),
                 location_name: None,
                 count: gimmick_row.get_int(columns.count.clone()),
                 level_correction: gimmick_row.get_int(columns.level_correction.clone()) as i16,
-                elite: gimmick_row.get_int(columns.elite.clone()) == 1,
+                qualifier,
                 map_id: 0,
             };
             result.push((enemy_id, location));
@@ -181,7 +212,7 @@ impl EnemyLocation {
                 location_name: None,
                 count: 1,
                 level_correction: 0,
-                elite: false,
+                qualifier: EnemyQualifier::None,
                 map_id: 0,
             };
             result.push((enemy_id, location));
@@ -197,17 +228,6 @@ pub fn get_enemy_locations(tables: &Tables) -> HashMap<u32, Vec<EnemyLocation>> 
     for (id, loc) in &tables.map_list.preset_locations {
         enemy_map.insert(*id, vec![loc.clone()]);
     }
-
-    let enemy_columns: [EnemyColumn; 6] = (1..=6)
-        .map(|i| EnemyColumn {
-            id: hash!(&format!("EnemyID{i}")),
-            count: hash!(&format!("PopCount{i}")),
-            level_correction: hash!(&format!("LvCorrection{i}")),
-            elite: hash!(&format!("Elite{i}")),
-        })
-        .collect::<Vec<_>>()
-        .try_into()
-        .unwrap();
 
     for gimmick in table.iter() {
         if Label::Hash(gimmick.get_int(const_hash!("GimmickType"))) != const_hash!("Enemy") {
@@ -248,18 +268,11 @@ pub fn get_enemy_locations(tables: &Tables) -> HashMap<u32, Vec<EnemyLocation>> 
             None => continue,
         };
 
-        for columns in &enemy_columns {
-            let enemy_id = enemy_gimmick.get_int(columns.id.clone());
-            let location = EnemyLocation {
-                coords: (x, y, z),
-                region_name: Some(map_name.clone()),
-                location_name: location_name.cloned(),
-                count: enemy_gimmick.get_int(columns.count.clone()),
-                level_correction: enemy_gimmick.get_int(columns.level_correction.clone()) as i16,
-                elite: enemy_gimmick.get_int(columns.elite.clone()) == 1,
-                map_id,
-            };
-            enemy_map.entry(enemy_id).or_default().push(location);
+        for (id, mut loc) in EnemyLocation::bare(map_name.clone(), &enemy_gimmick, tables) {
+            loc.coords = (x, y, z);
+            loc.location_name = location_name.cloned();
+            loc.map_id = map_id;
+            enemy_map.entry(id).or_default().push(loc);
         }
     }
 

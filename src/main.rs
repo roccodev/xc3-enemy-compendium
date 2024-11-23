@@ -73,9 +73,9 @@ macro_rules! convert_table {
 #[derive(Parser, Debug)]
 #[command(author, version, about, long_about = None)]
 struct Args {
-    /// The directory with the dumped game files
+    /// The directories with the dumped game files
     #[arg(global = true)]
-    game_dir: Option<String>,
+    game_dir: Vec<String>,
 
     /// Generate map images for enemy locations
     /// (requires Python and PIL, as well as a full
@@ -92,7 +92,7 @@ fn main() {
     let args = Args::parse();
     let out_dir = Path::new("webapp/assets");
 
-    let bdats = Tables::load(&args.game_dir.unwrap(), &out_dir, args.images).unwrap();
+    let bdats = Tables::load(&args.game_dir, &out_dir, args.images).unwrap();
     let mut builder = capnp::message::Builder::new_default();
     let mut package = builder.init_root::<proto::main_capnp::package::Builder>();
 

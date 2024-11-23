@@ -36,6 +36,7 @@ pub struct Tables {
     pub fld_enemy_data: RawTable,
     pub fld_npc_list: RawTable,
     pub fld_npc_resource: RawTable,
+    pub fld_condition_list: RawTable,
     pub btl_enemy: RawTable,
     pub btl_enhance: RawTable,
     pub btl_enhance_eff: RawTable,
@@ -121,28 +122,29 @@ const BDAT_DLC_FILES: [&str; 1] = [
 
 impl Tables {
     pub fn load(
-        game_dir: impl AsRef<Path>,
+        game_dir: &[String],
         dist_dir: impl AsRef<Path>,
         rebuild_images: bool,
     ) -> bdat::error::Result<Rc<Self>> {
-        let base_dir = game_dir.as_ref().join("bdat");
         let mut tables = vec![];
 
-        for path in BDAT_FILES {
-            let reader = BufReader::new(File::open(base_dir.join(format!("{path}.bdat")))?);
-            let mut bdat = SwitchBdatFile::new_read(reader)?;
-            tables.append(&mut bdat.get_tables()?);
-        }
-
-        // DLC optional files
-        for path in BDAT_DLC_FILES {
-            let path = base_dir.join(format!("{path}.bdat"));
-            if !path.exists() {
-                continue;
+        for dir in game_dir {
+            let base_dir = Path::new(dir).join("bdat");
+            for path in BDAT_FILES {
+                let reader = BufReader::new(File::open(base_dir.join(format!("{path}.bdat")))?);
+                let mut bdat = SwitchBdatFile::new_read(reader)?;
+                tables.append(&mut bdat.get_tables()?);
             }
-            let reader = BufReader::new(File::open(path)?);
-            let mut bdat = SwitchBdatFile::new_read(reader)?;
-            tables.append(&mut bdat.get_tables()?);
+            // DLC optional files
+            for path in BDAT_DLC_FILES {
+                let path = base_dir.join(format!("{path}.bdat"));
+                if !path.exists() {
+                    continue;
+                }
+                let reader = BufReader::new(File::open(path)?);
+                let mut bdat = SwitchBdatFile::new_read(reader)?;
+                tables.append(&mut bdat.get_tables()?);
+            }
         }
 
         let mut map: HashMap<Label, RawTable> = tables
@@ -205,6 +207,7 @@ impl Tables {
             fld_enemy_data: map.remove(&const_hash!("FLD_EnemyData")).unwrap(),
             fld_npc_list: map.remove(&const_hash!("FLD_NpcList")).unwrap(),
             fld_npc_resource: map.remove(&const_hash!("FLD_NpcResource")).unwrap(),
+            fld_condition_list: map.remove(&const_hash!("FLD_ConditionList")).unwrap(),
             btl_enemy: map.remove(&const_hash!("BTL_Enemy")).unwrap(),
             btl_enhance: map.remove(&const_hash!("BTL_Enhance")).unwrap(),
             btl_enhance_eff: map.remove(&const_hash!("BTL_EnhanceEff")).unwrap(),
@@ -258,7 +261,7 @@ impl Tables {
         tables.map_list = map_list;
         tables.enemy_locations = crate::map::get_enemy_locations(&tables);
         tables.map_images = MapImageList::load(
-            game_dir.as_ref(),
+            Path::new(&game_dir[0]),
             dist_dir.as_ref(),
             &tables,
             rebuild_images,

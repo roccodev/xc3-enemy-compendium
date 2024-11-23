@@ -18,9 +18,7 @@
 use std::collections::{HashMap, HashSet};
 
 use bdat::Label;
-use proto::capnp::struct_list;
-use proto::enemy_capnp::enemy_location::Reader;
-use proto::enemy_capnp::{enemy_location, EnemyType, EnemyWeaknessDlc4};
+use proto::enemy_capnp::{EnemyType, EnemyWeaknessDlc4};
 use proto::main_capnp::package::Builder;
 
 use crate::tables::BdatInt;
@@ -122,7 +120,7 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
                 builder.set_z(img_coords.z);
                 builder.set_img_file(&img_coords.file_name);
             }
-            builder.set_elite(loc.elite);
+            builder.set_qualifier(loc.qualifier);
 
             if loc.level_correction != 0 {
                 levels_to_add.push(level.wrapping_add_signed(loc.level_correction));
