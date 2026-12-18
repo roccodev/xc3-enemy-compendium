@@ -1,12 +1,11 @@
-use bdat::{Label, RawTable, RowRef};
+use crate::tables::{BdatInt, BdatRowRef, BdatTable, TableRow, TablesPtr};
+use bdat::Label;
 use proto::drops_capnp::{self, ItemType, Rarity};
 
-use crate::tables::{BdatInt, TableRow, TablesPtr};
-
-struct ItemDrop<'a> {
+struct ItemDrop {
     rate: f32,
     lucky_rate: f32,
-    item: &'a str,
+    item: String,
     rarity: Rarity,
     item_type: ItemType,
     first_named: bool,
@@ -22,7 +21,7 @@ pub fn write_drop_tables(
     let drop_params = enemy_row
         .tables
         .enemy_drop_params
-        .get_row(enemy_row.get(Label::Hash(0xC6717CFE)).into_integer() as usize)
+        .get_row(enemy_row.get(Label::Hash(0xC6717CFE)).to_integer())
         .unwrap();
     let no_reward = drop_params.get_int(const_hash!("FlagNoReward")) == 1;
     builder.set_no_reward(no_reward);
@@ -85,7 +84,7 @@ fn write_level_table(
     mut builder: drops_capnp::drop_table::Builder<'_>,
     bdat: &TablesPtr,
     fld_enemy_data: &TableRow,
-    drop_params: &RowRef,
+    drop_params: &BdatRowRef<'_>,
     no_reward: bool,
     drops_accessory: bool,
     drops_material: bool,
@@ -93,14 +92,14 @@ fn write_level_table(
     family: u32,
     dlc4: bool,
 ) {
-    let level_base = bdat.btl_grow.get_row(level as usize).unwrap();
+    let level_base = bdat.btl_grow.get_row(level as u32).unwrap();
 
     let exp_mod = drop_params.get_int(const_hash!("RevExpLevel")) as f32 / 100.0;
     let cp_mod = drop_params.get_int(const_hash!("RevExpTalent")) as f32 / 100.0;
     let gold_mod = drop_params.get_int(const_hash!("RevGold")) as f32 / 100.0;
 
-    let enemy_exp_rate = fld_enemy_data.get(const_hash!("ExpRate")).into_integer() as f32 / 100.0;
-    let enemy_gold_rate = fld_enemy_data.get(const_hash!("GoldRate")).into_integer() as f32 / 100.0;
+    let enemy_exp_rate = fld_enemy_data.get(const_hash!("ExpRate")).to_integer() as f32 / 100.0;
+    let enemy_gold_rate = fld_enemy_data.get(const_hash!("GoldRate")).to_integer() as f32 / 100.0;
 
     builder.set_exp(
         (level_base.get_int(const_hash!("EnemyExp")) as f32 * exp_mod * enemy_exp_rate) as u32,
@@ -160,7 +159,7 @@ fn write_level_table(
 
     let appoint_id = drop_params.get_int(Label::Hash(0x791E2B72));
     let appoint_drops = if appoint_id != 0 {
-        let appoint_row = bdat.btl_enemy_drop_appoint.row(appoint_id as usize);
+        let appoint_row = bdat.btl_enemy_drop_appoint.row(appoint_id);
         // ItemID1 	DropProb1 	FirstNamed1 	Conditon1
         (1..=8)
             .into_iter()
@@ -204,18 +203,17 @@ fn write_level_table(
     }
 }
 
-fn parse_items<'a>(
-    tables: &'a TablesPtr,
-    drop_table: &RawTable,
+fn parse_items(
+    tables: &TablesPtr,
+    drop_table: &BdatTable,
     item_type: ItemType,
     family: Option<u32>,
     level: u32,
-) -> (Vec<ItemDrop<'a>>, f32, f32) {
+) -> (Vec<ItemDrop>, f32, f32) {
     let mut total_rate = 0.0;
     let mut total_lucky_rate = 0.0;
     let mut drops = vec![];
-    for idx in 1..=drop_table.row_count() {
-        let row = drop_table.row(idx);
+    for row in drop_table.rows() {
         if level >= row.get_int(const_hash!("LvMin")) && level <= row.get_int(const_hash!("LvMax"))
         {
             if let Some(family) = family {

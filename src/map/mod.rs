@@ -1,5 +1,6 @@
-use crate::tables::{BdatInt, BdatName, Tables};
-use bdat::{hash::PreHashedMap, Label, RawTable, RowRef};
+use crate::tables::BdatRowRef;
+use crate::tables::{BdatInt, BdatName, BdatTable, Tables};
+use bdat::{hash::PreHashedMap, Label};
 use proto::enemy_capnp::EnemyQualifier;
 use std::{collections::HashMap, rc::Rc};
 
@@ -9,7 +10,7 @@ pub mod images;
 pub struct MapList {
     region_names: HashMap<u32, Rc<str>>,
     location_names: PreHashedMap<u32, Rc<str>>,
-    enemy_gimmicks: PreHashedMap<u32, Rc<RawTable>>,
+    enemy_gimmicks: PreHashedMap<u32, Rc<BdatTable>>,
     preset_locations: HashMap<u32, EnemyLocation>,
 }
 
@@ -25,41 +26,39 @@ pub struct EnemyLocation {
 }
 
 #[derive(Debug)]
-struct EnemyColumn {
-    id: Label,
-    count: Label,
-    level_correction: Label,
-    elite: Label,
+struct EnemyColumn<'a> {
+    id: Label<'a>,
+    count: Label<'a>,
+    level_correction: Label<'a>,
+    elite: Label<'a>,
 }
 
 #[derive(Debug)]
-struct GauntletColumn {
-    id: Label,
+struct GauntletColumn<'a> {
+    id: Label<'a>,
 }
 
 impl MapList {
-    pub fn populate(table_src: &mut HashMap<Label, RawTable>, tables: &Tables) -> Self {
+    pub fn populate(table_src: &mut HashMap<Label<'static>, BdatTable>, tables: &Tables) -> Self {
         let mut region_names = HashMap::default();
         let mut enemy_gimmicks = PreHashedMap::default();
         let mut location_names = PreHashedMap::default();
         let mut known_locations = HashMap::default();
-        for map in tables.sys_map_list.iter() {
+        for map in tables.sys_map_list.rows() {
             let resource = tables
                 .rsc_map_file
-                .get_row(map.get_int(const_hash!("ResourceId")) as usize)
+                .get_row(map.get_int(const_hash!("ResourceId")))
                 .unwrap_or_else(|| tables.rsc_map_file.row(79));
-            let bdat_prefix = resource[const_hash!("DefaultBdatPrefix")]
-                .as_single()
-                .unwrap()
-                .clone()
-                .into_string();
+            let bdat_prefix = resource
+                .get(const_hash!("DefaultBdatPrefix"))
+                .get_as::<&str>();
 
             let name_id = map.get_int(const_hash!("Name")) as usize;
             let (map_name, add_locations) = if name_id != 0 {
                 (
                     tables
                         .msg_location_name
-                        .row(name_id)
+                        .row(name_id as u32)
                         .get_name()
                         .unwrap()
                         .to_string(),
@@ -80,7 +79,7 @@ impl MapList {
                 Some(table) => Rc::new(table),
                 _ => continue,
             };
-            for row in enemies.iter() {
+            for row in enemies.rows() {
                 enemy_gimmicks.insert(row.get_int(const_hash!("ID")), enemies.clone());
                 if add_locations {
                     known_locations.extend(EnemyLocation::bare(
@@ -95,16 +94,17 @@ impl MapList {
                 Some(table) => table,
                 _ => continue,
             };
-            for row in locations.iter() {
+            for row in locations.rows() {
                 let name_id = row.get_int(const_hash!("LocationName")) as usize;
                 if name_id == 0 {
                     continue;
                 }
-                let loc_name = tables.msg_location_name.row(name_id).get_name().unwrap();
-                location_names.insert(
-                    row.get_int(const_hash!("ID")),
-                    Rc::from(loc_name.to_string()),
-                );
+                let loc_name = tables
+                    .msg_location_name
+                    .row(name_id as u32)
+                    .get_name()
+                    .unwrap();
+                location_names.insert(row.get_int(const_hash!("ID")), Rc::from(loc_name));
             }
         }
         Self {
@@ -133,10 +133,10 @@ impl MapList {
 impl EnemyLocation {
     fn bare(
         region_name: Rc<str>,
-        gimmick_row: &RowRef,
+        gimmick_row: &BdatRowRef<'_>,
         tables: &Tables,
     ) -> Vec<(u32, EnemyLocation)> {
-        let enemy_columns: [EnemyColumn; 6] = (1..=6)
+        let enemy_columns: [EnemyColumn<'_>; 6] = (1..=6)
             .map(|i| EnemyColumn {
                 id: hash!(&format!("EnemyID{i}")),
                 count: hash!(&format!("PopCount{i}")),
@@ -152,7 +152,8 @@ impl EnemyLocation {
         if condition_no_target_id != 0 {
             condition_no_target_id = tables
                 .fld_condition_list
-                .get_row_by_hash(condition_no_target_id)
+                .rows()
+                .find(|r| r.id_hash().unwrap() == condition_no_target_id)
                 .unwrap()
                 .id()
                 .try_into()
@@ -188,7 +189,7 @@ impl EnemyLocation {
         result
     }
 
-    fn bare_gauntlet(gimmick_row: &RowRef) -> Vec<(u32, EnemyLocation)> {
+    fn bare_gauntlet(gimmick_row: &BdatRowRef<'_>) -> Vec<(u32, EnemyLocation)> {
         let mut enemy_columns = (1..=8)
             .map(|i| GauntletColumn {
                 id: hash!(&format!("Enemy{i}")),
@@ -229,7 +230,7 @@ pub fn get_enemy_locations(tables: &Tables) -> HashMap<u32, Vec<EnemyLocation>> 
         enemy_map.insert(*id, vec![loc.clone()]);
     }
 
-    for gimmick in table.iter() {
+    for gimmick in table.rows() {
         if Label::Hash(gimmick.get_int(const_hash!("GimmickType"))) != const_hash!("Enemy") {
             continue;
         }
@@ -241,23 +242,12 @@ pub fn get_enemy_locations(tables: &Tables) -> HashMap<u32, Vec<EnemyLocation>> 
         };
         let location_id = gimmick.get_int(const_hash!("LocationID"));
         let location_name = tables.map_list.location_names.get(&location_id);
-        let x = gimmick[const_hash!("X")]
-            .as_single()
-            .unwrap()
-            .clone()
-            .into_float();
-        let y = gimmick[const_hash!("Y")]
-            .as_single()
-            .unwrap()
-            .clone()
-            .into_float();
-        let z = gimmick[const_hash!("Z")]
-            .as_single()
-            .unwrap()
-            .clone()
-            .into_float();
+        let x = gimmick.get(const_hash!("X")).get_as::<f32>();
+        let y = gimmick.get(const_hash!("Y")).get_as::<f32>();
+        let z = gimmick.get(const_hash!("Z")).get_as::<f32>();
 
         let enemy_gimmick_id = gimmick.get_int(Label::Hash(0x6C50B44E));
+
         let enemy_gimmick = match tables
             .map_list
             .enemy_gimmicks
@@ -272,12 +262,13 @@ pub fn get_enemy_locations(tables: &Tables) -> HashMap<u32, Vec<EnemyLocation>> 
             loc.coords = (x, y, z);
             loc.location_name = location_name.cloned();
             loc.map_id = map_id;
+
             enemy_map.entry(id).or_default().push(loc);
         }
     }
 
     if let Some(gauntlet_table) = &tables.btl_chsu_enemy_table {
-        for row in gauntlet_table.iter() {
+        for row in gauntlet_table.rows() {
             for (id, location) in EnemyLocation::bare_gauntlet(&row) {
                 enemy_map.entry(id).or_default().push(location);
             }

@@ -15,9 +15,12 @@
 // You should have received a copy of the GNU General Public License
 // along with xc3-enemy-compendium.  If not, see <http://www.gnu.org/licenses/>.
 
-use bdat::{io::SwitchBdatFile, Label, RawTable, RowRef, Value};
+use bdat::{
+    modern::{ModernRowRef, ModernTable},
+    BdatFile, Label, Value,
+};
 use proto::drops_capnp::Rarity;
-use std::{cmp::Ordering, collections::HashMap, fs::File, io::BufReader, path::Path, rc::Rc};
+use std::{cmp::Ordering, collections::HashMap, path::Path, rc::Rc};
 
 use crate::{
     error::Result,
@@ -26,54 +29,56 @@ use crate::{
 
 pub type TablesPtr = Rc<Tables>;
 
+pub type BdatTable = ModernTable<'static>;
+pub type BdatRowRef<'r> = ModernRowRef<'r, 'static>;
+
 struct ItemTable {
     min_id: u32,
-    item_table: RawTable,
-    msg_table: Option<RawTable>,
+    item_table: BdatTable,
+    msg_table: Option<BdatTable>,
 }
 
 pub struct Tables {
-    pub fld_enemy_data: RawTable,
-    pub fld_npc_list: RawTable,
-    pub fld_npc_resource: RawTable,
-    pub fld_condition_list: RawTable,
-    pub btl_enemy: RawTable,
-    pub btl_enhance: RawTable,
-    pub btl_enhance_eff: RawTable,
-    pub btl_arts_pc: RawTable,
-    pub btl_skill_pc: RawTable,
-    pub btl_arts_en: RawTable,
-    pub btl_stance: RawTable,
-    pub btl_enemy_ai: RawTable,
-    pub btl_en_param_table: RawTable,
-    pub btl_grow: RawTable,
-    pub btl_enemy_drop_normal: RawTable,
-    pub btl_enemy_drop_normal_dlc4: Option<RawTable>,
-    pub btl_enemy_drop_material: RawTable,
-    pub btl_enemy_drop_material_dlc4: Option<RawTable>,
-    pub btl_enemy_drop_appoint: RawTable,
-    pub enemy_drop_params: RawTable,
-    pub mnu_map_info: RawTable,
-    sys_gimmick_location: RawTable,
-    sys_gimmick_location_dlc: Option<RawTable>,
-    pub sys_map_list: RawTable,
-    pub rsc_map_file: RawTable,
-    pub btl_chsu_enemy_table: Option<RawTable>,
-    pub btl_en_summon: RawTable,
-    pub btl_buff_debuff: RawTable,
-    pub fld_en_move: RawTable,
+    pub fld_enemy_data: BdatTable,
+    pub fld_npc_list: BdatTable,
+    pub fld_npc_resource: BdatTable,
+    pub fld_condition_list: BdatTable,
+    pub btl_enemy: BdatTable,
+    pub btl_enhance: BdatTable,
+    pub btl_enhance_eff: BdatTable,
+    pub btl_arts_pc: BdatTable,
+    pub btl_skill_pc: BdatTable,
+    pub btl_arts_en: BdatTable,
+    pub btl_stance: BdatTable,
+    pub btl_enemy_ai: BdatTable,
+    pub btl_en_param_table: BdatTable,
+    pub btl_grow: BdatTable,
+    pub btl_enemy_drop_normal: BdatTable,
+    pub btl_enemy_drop_normal_dlc4: Option<BdatTable>,
+    pub btl_enemy_drop_material: BdatTable,
+    pub btl_enemy_drop_material_dlc4: Option<BdatTable>,
+    pub btl_enemy_drop_appoint: BdatTable,
+    pub enemy_drop_params: BdatTable,
+    pub mnu_map_info: BdatTable,
+    sys_gimmick_location: BdatTable,
+    pub sys_map_list: BdatTable,
+    pub rsc_map_file: BdatTable,
+    pub btl_chsu_enemy_table: Option<BdatTable>,
+    pub btl_en_summon: BdatTable,
+    pub btl_buff_debuff: BdatTable,
+    pub fld_en_move: BdatTable,
 
-    pub msg_enemy_name: RawTable,
-    pub msg_npc_name: RawTable,
-    pub msg_btl_arts_name: RawTable,
-    pub msg_btl_arts_en_name: RawTable,
-    pub msg_btl_skill_name: RawTable,
-    pub msg_item_accessory: RawTable,
-    pub msg_item_collection: RawTable,
-    pub msg_location_name: RawTable,
-    pub msg_btl_enhance_cap: RawTable,
-    pub msg_btl_enhance_name: RawTable,
-    pub msg_btl_buffdebuff_name: RawTable,
+    pub msg_enemy_name: BdatTable,
+    pub msg_npc_name: BdatTable,
+    pub msg_btl_arts_name: BdatTable,
+    pub msg_btl_arts_en_name: BdatTable,
+    pub msg_btl_skill_name: BdatTable,
+    pub msg_item_accessory: BdatTable,
+    pub msg_item_collection: BdatTable,
+    pub msg_location_name: BdatTable,
+    pub msg_btl_enhance_cap: BdatTable,
+    pub msg_btl_enhance_name: BdatTable,
+    pub msg_btl_buffdebuff_name: BdatTable,
 
     pub sp_unique_levelups: HashMap<u32, Vec<u16>>,
     item_tables: Vec<ItemTable>,
@@ -85,7 +90,7 @@ pub struct Tables {
 
 pub struct TableRow<'t> {
     pub tables: TablesPtr,
-    pub row: RowRef<'t>,
+    pub row: BdatRowRef<'t>,
     pub row_id: usize,
 }
 
@@ -93,12 +98,12 @@ pub trait FromBdat<'t> {
     fn from_bdat(&mut self, bdat: &TableRow) -> Result<()>;
 }
 
-pub trait BdatName<'t> {
-    fn get_name(&self) -> Option<&'t str>;
+pub trait BdatName {
+    fn get_name(&self) -> Option<String>;
 }
 
 pub trait BdatInt {
-    fn get_int(&self, label: Label) -> u32;
+    fn get_int(&self, label: Label<'_>) -> u32;
 }
 
 const BDAT_FILES: [&str; 9] = [
@@ -120,20 +125,26 @@ const BDAT_DLC_FILES: [&str; 1] = [
     "dlc",
 ];
 
+fn append_modern_tables(path: &Path, tables: &mut Vec<BdatTable>) -> bdat::BdatResult<()> {
+    let bytes = std::fs::read(path)?;
+    let bytes: &'static [u8] = Box::leak(bytes.into_boxed_slice());
+    let mut bdat = bdat::modern::from_bytes::<bdat::SwitchEndian>(bytes)?;
+    tables.append(&mut bdat.get_tables()?);
+    Ok(())
+}
+
 impl Tables {
     pub fn load(
         game_dir: &[String],
         dist_dir: impl AsRef<Path>,
         rebuild_images: bool,
-    ) -> bdat::error::Result<Rc<Self>> {
+    ) -> bdat::BdatResult<Rc<Self>> {
         let mut tables = vec![];
 
         for dir in game_dir {
             let base_dir = Path::new(dir).join("bdat");
             for path in BDAT_FILES {
-                let reader = BufReader::new(File::open(base_dir.join(format!("{path}.bdat")))?);
-                let mut bdat = SwitchBdatFile::new_read(reader)?;
-                tables.append(&mut bdat.get_tables()?);
+                append_modern_tables(&base_dir.join(format!("{path}.bdat")), &mut tables)?;
             }
             // DLC optional files
             for path in BDAT_DLC_FILES {
@@ -141,39 +152,30 @@ impl Tables {
                 if !path.exists() {
                     continue;
                 }
-                let reader = BufReader::new(File::open(path)?);
-                let mut bdat = SwitchBdatFile::new_read(reader)?;
-                tables.append(&mut bdat.get_tables()?);
+                append_modern_tables(&path, &mut tables)?;
             }
         }
 
-        let mut map: HashMap<Label, RawTable> = tables
+        let mut map: HashMap<Label<'static>, BdatTable> = tables
             .into_iter()
-            .map(|t| (t.name().unwrap().clone(), t))
+            .map(|t| {
+                let name = match t.name() {
+                    Label::Hash(hash) => Label::Hash(*hash),
+                    _ => unreachable!("modern XC3 table names must be hashed"),
+                };
+                (name, t)
+            })
             .collect();
 
         let sp_unique = &map.remove(&const_hash!("BTL_SpUnique")).unwrap();
-        let sp_unique_levelups = (1..=sp_unique.row_count())
+        let sp_unique_levelups = sp_unique
+            .rows()
             .map(|row| {
-                let row = sp_unique.row(row);
-                let enemy_id = row
-                    .get(const_hash!("SpUniqueEnemy"))
-                    .unwrap()
-                    .as_single()
-                    .unwrap()
-                    .clone()
-                    .into_integer();
+                let enemy_id = row.get(const_hash!("SpUniqueEnemy")).get_as::<u16>() as u32;
                 (
                     enemy_id,
                     (1..=10)
-                        .map(|i| {
-                            row.get(hash!(&format!("AddLv{i:02}")))
-                                .unwrap()
-                                .as_single()
-                                .unwrap()
-                                .clone()
-                                .into_integer() as u16
-                        })
+                        .map(|i| row.get(hash!(&format!("AddLv{i:02}"))).get_as::<u8>() as u16)
                         .collect(),
                 )
             })
@@ -226,7 +228,6 @@ impl Tables {
             enemy_drop_params: map.remove(&Label::Hash(0x152F4D70)).unwrap(),
             mnu_map_info: map.remove(&const_hash!("MNU_MapInfo")).unwrap(),
             sys_map_list: map.remove(&const_hash!("SYS_MapList")).unwrap(),
-            sys_gimmick_location_dlc: map.remove(&Label::Hash(0x4CECED20)),
             sys_gimmick_location: map
                 .remove(&const_hash!("SYS_GimmickLocation_dlc04"))
                 .unwrap(),
@@ -270,7 +271,7 @@ impl Tables {
         Ok(Rc::new(tables))
     }
 
-    pub fn get_item_info(&self, id: u32) -> Option<(&str, Rarity)> {
+    pub fn get_item_info(&self, id: u32) -> Option<(String, Rarity)> {
         // We only have 7 item tables but we'll have a lot of queries,
         // so saving 4 iterations per query becomes significant
         let mut left = 0;
@@ -295,49 +296,40 @@ impl Tables {
             }
         }
         let table = table.or_else(|| Some(&self.item_tables[left]))?;
-        let item_row = table.item_table.get_row(id as usize)?;
+        let item_row = table.item_table.get_row(id)?;
         let name_idx = item_row.get_int(const_hash!("Name"));
-        let item_name = table
-            .msg_table
-            .as_ref()?
-            .get_row(name_idx as usize)?
-            .get_name()?;
+        let item_name = table.msg_table.as_ref()?.get_row(name_idx)?.get_name()?;
         let rarity = Rarity::try_from(item_row.get_int(const_hash!("Rarity")) as u16).unwrap();
         Some((item_name, rarity))
     }
 
-    pub fn get_gimmick_location_table(&self) -> &RawTable {
-        self.sys_gimmick_location_dlc
-            .as_ref()
-            .unwrap_or(&self.sys_gimmick_location)
+    pub fn get_gimmick_location_table(&self) -> &BdatTable {
+        &self.sys_gimmick_location
     }
 }
 
 impl<'t> TableRow<'t> {
-    pub fn new(tables: &TablesPtr, row: RowRef<'t>) -> Self {
+    pub fn new(tables: &TablesPtr, row: BdatRowRef<'t>) -> Self {
         Self {
             tables: tables.clone(),
-            row_id: row.id(),
+            row_id: row.id() as usize,
             row,
         }
     }
 
-    pub fn get(&self, label: Label) -> Value {
-        self.row[label].as_single().unwrap().clone()
+    pub fn get(&self, label: Label<'_>) -> &Value<'static> {
+        self.row.get(label)
     }
 }
 
-impl<'r> BdatInt for RowRef<'r> {
-    fn get_int(&self, label: Label) -> u32 {
-        self[label].as_single().unwrap().clone().into_integer()
+impl<'r> BdatInt for BdatRowRef<'r> {
+    fn get_int(&self, label: Label<'_>) -> u32 {
+        self.get(label).to_integer()
     }
 }
 
-impl<'r> BdatName<'r> for RowRef<'r> {
-    fn get_name(&self) -> Option<&'r str> {
-        match self.get(const_hash!("name"))?.as_single()? {
-            Value::String(s) => Some(s.as_str()),
-            _ => panic!("invalid name type"),
-        }
+impl<'r> BdatName for BdatRowRef<'r> {
+    fn get_name(&self) -> Option<String> {
+        Some(self.get(const_hash!("name")).get_as::<&str>().to_owned())
     }
 }

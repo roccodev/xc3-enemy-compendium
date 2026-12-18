@@ -34,22 +34,22 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
         self.set_fld_id(fld_id);
         let level = bdat
             .get(const_hash!("Level"))
-            .into_integer()
+            .to_integer()
             .try_into()
             .unwrap();
         self.set_default_level(level);
-        self.set_has_lv_rev(bdat.get(const_hash!("FlgLevBattleOff")).into_integer() == 1);
-        self.set_exp_rate(bdat.get(const_hash!("ExpRate")).into_integer() as u16);
-        self.set_gold_rate(bdat.get(const_hash!("GoldRate")).into_integer() as u16);
+        self.set_has_lv_rev(bdat.get(const_hash!("FlgLevBattleOff")).to_integer() == 1);
+        self.set_exp_rate(bdat.get(const_hash!("ExpRate")).to_integer() as u16);
+        self.set_gold_rate(bdat.get(const_hash!("GoldRate")).to_integer() as u16);
         self.set_type(
-            EnemyType::try_from(bdat.get(const_hash!("CatMain")).into_integer() as u16).unwrap(),
+            EnemyType::try_from(bdat.get(const_hash!("CatMain")).to_integer() as u16).unwrap(),
         );
 
-        let btl_enemy_id = bdat.get(const_hash!("IdBattleEnemy")).into_integer() as usize;
+        let btl_enemy_id = bdat.get(const_hash!("IdBattleEnemy")).to_integer() as usize;
         let btl_enemy_row = bdat
             .tables
             .btl_enemy
-            .get_row(btl_enemy_id)
+            .get_row(btl_enemy_id as u32)
             .expect("no BTL_Enemy xref");
         let btl_enemy_row = TableRow {
             row: btl_enemy_row,
@@ -57,19 +57,15 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
             row_id: btl_enemy_id,
         };
         self.set_btl_id(btl_enemy_id as u32);
-        self.set_enemy_ai_head(btl_enemy_row.get(const_hash!("EnemyAiHead")).into_integer());
-        self.set_enemy_ai_tail(btl_enemy_row.get(const_hash!("EnemyAiTail")).into_integer());
-        self.set_rage_hp_threshold(btl_enemy_row.get(const_hash!("RageParam")).into_integer() as u8);
-        self.set_rage_interval(
-            btl_enemy_row
-                .get(const_hash!("RageInterval"))
-                .into_integer(),
-        );
-        self.set_rage_stance(btl_enemy_row.get(const_hash!("RageStance")).into_integer());
+        self.set_enemy_ai_head(btl_enemy_row.get(const_hash!("EnemyAiHead")).to_integer());
+        self.set_enemy_ai_tail(btl_enemy_row.get(const_hash!("EnemyAiTail")).to_integer());
+        self.set_rage_hp_threshold(btl_enemy_row.get(const_hash!("RageParam")).to_integer() as u8);
+        self.set_rage_interval(btl_enemy_row.get(const_hash!("RageInterval")).to_integer());
+        self.set_rage_stance(btl_enemy_row.get(const_hash!("RageStance")).to_integer());
 
         let lev_plus: u16 = bdat
             .get(const_hash!("LevPlus"))
-            .into_integer()
+            .to_integer()
             .try_into()
             .unwrap();
         let mut extra_levels = bdat
@@ -91,7 +87,7 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
             .collect::<Vec<_>>();
 
         let weakness = EnemyWeaknessDlc4::try_from(
-            btl_enemy_row.get(Label::Hash(0x48D2872C)).into_integer() as u16,
+            btl_enemy_row.get(Label::Hash(0x48D2872C)).to_integer() as u16,
         )
         .unwrap();
 
@@ -141,20 +137,21 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
                 .copy_from_slice(&extra_levels);
         }
 
-        self.set_name(get_enemy_name(bdat).ok_or(Error::NoNameFound)?);
+        let enemy_name = get_enemy_name(bdat).ok_or(Error::NoNameFound)?;
+        self.set_name(&enemy_name);
 
         {
             let mut soulhacker = self.reborrow().init_soulhacker();
             if let Some(art) = crate::arts::get_pc_art_name(
                 &bdat.tables,
-                bdat.get(const_hash!("GetEnArts")).into_integer(),
+                bdat.get(const_hash!("GetEnArts")).to_integer(),
             ) {
-                soulhacker.set_art(art);
+                soulhacker.set_art(&art);
             } else if let Some(skill) = crate::arts::get_pc_skill_name(
                 &bdat.tables,
-                bdat.get(const_hash!("GetEnSkill")).into_integer(),
+                bdat.get(const_hash!("GetEnSkill")).to_integer(),
             ) {
-                soulhacker.set_skill(skill);
+                soulhacker.set_skill(&skill);
             } else {
                 soulhacker.set_none(());
             }
@@ -167,7 +164,7 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
             .map(|slot| {
                 btl_enemy_row
                     .get(hash!(&format!("AutoSlot{slot}")))
-                    .into_integer()
+                    .to_integer()
             })
             .collect();
         let arts: Vec<u32> = (0..16)
@@ -175,7 +172,7 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
             .map(|slot| {
                 btl_enemy_row
                     .get(hash!(&format!("ArtsSlot{slot}")))
-                    .into_integer()
+                    .to_integer()
             })
             .collect();
 
@@ -184,7 +181,7 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
             .map(|slot| {
                 btl_enemy_row
                     .get(hash!(&format!("EnhanceSlot{slot}")))
-                    .into_integer()
+                    .to_integer()
             })
             .filter(|&n| n != 0)
             .collect();
@@ -207,7 +204,7 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
             .unwrap()
             .copy_from_slice(&effects);
 
-        let family = btl_enemy_row.get(const_hash!("EnemyFamily")).into_integer();
+        let family = btl_enemy_row.get(const_hash!("EnemyFamily")).to_integer();
         let levels = std::iter::once(level)
             .chain(extra_levels.into_iter())
             .collect::<Vec<_>>();
@@ -222,7 +219,7 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
         let move_table = &bdat.tables.fld_en_move;
         let move_row = move_table.row(
             bdat.get(const_hash!("IdMove"))
-                .into_integer()
+                .to_integer()
                 .try_into()
                 .unwrap(),
         );
@@ -255,66 +252,70 @@ impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy::Builder<'_> {
 
 impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy_stats::Builder<'_> {
     fn from_bdat(&mut self, bdat: &TableRow) -> Result<()> {
-        self.set_hp(bdat.get(const_hash!("StRevHp")).into_integer());
-        self.set_strength(bdat.get(const_hash!("StRevStr")).into_integer());
-        self.set_heal_power(bdat.get(const_hash!("StRevHeal")).into_integer());
-        self.set_dexterity(bdat.get(const_hash!("StRevDex")).into_integer());
-        self.set_agility(bdat.get(const_hash!("StRevAgi")).into_integer());
-        self.set_phys_def(bdat.get(const_hash!("StPhyDef")).into_integer() as i32);
-        self.set_eth_def(bdat.get(const_hash!("StEthDef")).into_integer() as i32);
-        self.set_crit_rate(bdat.get(const_hash!("StCrtc")).into_integer() as u8);
-        self.set_block_rate_f(bdat.get(const_hash!("StGrdFront")).into_integer() as u8);
-        self.set_block_rate_b(bdat.get(const_hash!("StGrdBack")).into_integer() as u8);
-        self.set_block_rate_l(bdat.get(const_hash!("StGrdLeft")).into_integer() as u8);
-        self.set_block_rate_r(bdat.get(const_hash!("StGrdRight")).into_integer() as u8);
-        self.set_resist_break(bdat.get(const_hash!("RstBreak")).into_integer() as u16);
-        self.set_resist_knock(bdat.get(const_hash!("RstKback")).into_integer() as u16);
-        self.set_resist_blow(bdat.get(const_hash!("RstBlow")).into_integer() as u16);
-        self.set_resist_debuff_phys(bdat.get(const_hash!("RstDebuffPhy")).into_integer() as u16);
-        self.set_resist_debuff_eth(bdat.get(const_hash!("RstDebuffEth")).into_integer() as u16);
-        self.set_resist_smash(bdat.get(const_hash!("RstSmash")).into_integer() as u16);
+        self.set_hp(bdat.get(const_hash!("StRevHp")).to_integer());
+        self.set_strength(bdat.get(const_hash!("StRevStr")).to_integer());
+        self.set_heal_power(bdat.get(const_hash!("StRevHeal")).to_integer());
+        self.set_dexterity(bdat.get(const_hash!("StRevDex")).to_integer());
+        self.set_agility(bdat.get(const_hash!("StRevAgi")).to_integer());
+        self.set_phys_def(bdat.get(const_hash!("StPhyDef")).to_integer() as i32);
+        self.set_eth_def(bdat.get(const_hash!("StEthDef")).to_integer() as i32);
+        self.set_crit_rate(bdat.get(const_hash!("StCrtc")).to_integer() as u8);
+        self.set_block_rate_f(bdat.get(const_hash!("StGrdFront")).to_integer() as u8);
+        self.set_block_rate_b(bdat.get(const_hash!("StGrdBack")).to_integer() as u8);
+        self.set_block_rate_l(bdat.get(const_hash!("StGrdLeft")).to_integer() as u8);
+        self.set_block_rate_r(bdat.get(const_hash!("StGrdRight")).to_integer() as u8);
+        self.set_resist_break(bdat.get(const_hash!("RstBreak")).to_integer() as u16);
+        self.set_resist_knock(bdat.get(const_hash!("RstKback")).to_integer() as u16);
+        self.set_resist_blow(bdat.get(const_hash!("RstBlow")).to_integer() as u16);
+        self.set_resist_debuff_phys(bdat.get(const_hash!("RstDebuffPhy")).to_integer() as u16);
+        self.set_resist_debuff_eth(bdat.get(const_hash!("RstDebuffEth")).to_integer() as u16);
+        self.set_resist_smash(bdat.get(const_hash!("RstSmash")).to_integer() as u16);
         Ok(())
     }
 }
 
 impl<'t> FromBdat<'t> for proto::enemy_capnp::enemy_base_stats::Builder<'_> {
     fn from_bdat(&mut self, bdat: &TableRow) -> Result<()> {
-        self.set_base_hp_max(bdat.get(const_hash!("HpMaxBase")).into_integer());
-        self.set_base_strength(bdat.get(const_hash!("StrengthBase")).into_integer());
-        self.set_base_heal_pow(bdat.get(const_hash!("PowHealBase")).into_integer());
-        self.set_base_dex(bdat.get(const_hash!("DexBase")).into_integer());
-        self.set_base_agi(bdat.get(const_hash!("AgilityBase")).into_integer());
+        self.set_base_hp_max(bdat.get(const_hash!("HpMaxBase")).to_integer());
+        self.set_base_strength(bdat.get(const_hash!("StrengthBase")).to_integer());
+        self.set_base_heal_pow(bdat.get(const_hash!("PowHealBase")).to_integer());
+        self.set_base_dex(bdat.get(const_hash!("DexBase")).to_integer());
+        self.set_base_agi(bdat.get(const_hash!("AgilityBase")).to_integer());
         Ok(())
     }
 }
 
-pub fn get_enemy_name<'t>(row: &'t TableRow<'t>) -> Option<&'t str> {
+pub fn get_enemy_name(row: &TableRow) -> Option<String> {
     // Enemies either have a MsgName or a NPCName (or neither). MsgName is a pointer
     // to the `msg_enemy_name` table, while NPCName is the hash ID of a NPC in the
     // `FLD_NpcList` table. To get the name from there, we read `FLD_NpcResource`,
     // which finally points to `msg_npc_name`.
-    let name_idx = row.get(const_hash!("MsgName")).into_integer();
+    let name_idx = row.get(const_hash!("MsgName")).to_integer();
     if name_idx != 0 {
-        let name = row.tables.msg_enemy_name.get_row(name_idx as usize)?;
-        return Some(name.get_name()?);
+        let name = row.tables.msg_enemy_name.get_row(name_idx)?;
+        return name.get_name();
     }
 
-    let npc_id = row.get(const_hash!("NPCName")).into_integer();
+    let npc_id = row.get(const_hash!("NPCName")).to_integer();
     if npc_id == 0 {
         return None;
     }
-    let res_idx = row.tables.fld_npc_list.get_row_by_hash(npc_id)?[Label::Hash(0x7F0A3296)]
-        .as_single()?
-        .clone()
-        .into_integer();
+    let res_idx = row
+        .tables
+        .fld_npc_list
+        .get_row_by_hash(npc_id)?
+        .get(Label::Hash(0x7F0A3296))
+        .to_integer();
     if res_idx == 0 {
         return None;
     }
 
-    let name_id = row.tables.fld_npc_resource.get_row(res_idx as usize)?[const_hash!("Name")]
-        .as_single()?
-        .clone()
-        .into_integer();
+    let name_id = row
+        .tables
+        .fld_npc_resource
+        .get_row(res_idx)?
+        .get(const_hash!("Name"))
+        .to_integer();
     if name_id == 0 {
         return None;
     }

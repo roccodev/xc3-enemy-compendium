@@ -30,7 +30,7 @@ impl<'b> EffectAccessor<'b> for DataStorage<'b> {
         let description;
         if instance.has_format() {
             description = EffectDescription::Instance(format_caption(
-                instance.get_format().unwrap(),
+                instance.get_format().unwrap().to_str().unwrap(),
                 instance.get_par1(),
                 instance.get_par2(),
                 effect.get_par3(),
@@ -38,7 +38,7 @@ impl<'b> EffectAccessor<'b> for DataStorage<'b> {
         } else {
             if effect.has_name() {
                 description = EffectDescription::Effect(
-                    effect.get_name().unwrap(),
+                    effect.get_name().unwrap().to_str().unwrap(),
                     instance.get_par1(),
                     instance.get_par2(),
                 );
@@ -61,7 +61,7 @@ impl<'b> EffectAccessor<'b> for DataStorage<'b> {
             .try_get(id.saturating_sub(1))
             .and_then(|buff| {
                 buff.has_name()
-                    .then(|| Cow::Borrowed(buff.get_name().unwrap()))
+                    .then(|| Cow::Borrowed(buff.get_name().unwrap().to_str().unwrap()))
             })
             .unwrap_or_else(|| Cow::Owned(format!("Unnamed Buff #{id}")))
     }

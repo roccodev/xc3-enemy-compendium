@@ -51,16 +51,15 @@ macro_rules! convert_table {
             .reborrow()
             .[<init_ $proto_name>](len.try_into().unwrap());
         }
-        for idx in 0..$tables.$table_name.row_count() {
-            let idx = idx + 1;
+        for (index, bdat_row) in $tables.$table_name.rows().enumerate() {
             let row = TableRow {
                 tables: $tables.clone(),
-                row_id: idx,
-                row: $tables.$table_name.row(idx),
+                row_id: bdat_row.id() as usize,
+                row: bdat_row,
             };
             match cells
                 .reborrow()
-                .try_get(idx as u32 - 1)
+                .try_get(index as u32)
                 .unwrap()
                 .from_bdat(&row)
             {

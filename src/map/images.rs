@@ -96,18 +96,16 @@ impl MapImageList {
         let level_regex = Regex::new("(.+)_(\\d+)").unwrap();
         let rescale = 4; // 1/4 TODO: make cli arg/config
         let rescale_ratio = 1.0 / (rescale as f32);
-        for map in tables.mnu_map_info.iter() {
+        for map in tables.mnu_map_info.rows() {
             let map_id = map.get_int(const_hash!("LinkMapID"));
             let priority = map.get_int(const_hash!("level_priority"));
             if priority == 127 {
                 // These are minimap-only maps for some caves and overpasses
                 continue;
             }
-            let level_name = map[const_hash!("level_name")]
-                .as_single()
-                .unwrap()
-                .clone()
-                .into_string();
+            let level_name = map.get(const_hash!("level_name"))
+                
+                .get_as::<&str>();
             // TODO extensions
             let captures = level_regex.captures(&level_name).unwrap();
             let map_name = &captures[1];

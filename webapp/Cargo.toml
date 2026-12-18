@@ -7,7 +7,7 @@ edition = "2021"
 [dependencies]
 log = "0.4"
 proto = { path = "../proto", features = ["sync_reader", "unaligned"] }
-wasm-bindgen = "0.2.58"
+wasm-bindgen = "0.2.88"
 wasm-logger = "0.2"
 wee_alloc = { version = "0.4.4", optional = true }
 yew = { version = "0.20.0", features = ["csr"] }

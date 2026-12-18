@@ -49,7 +49,7 @@ impl<'b> EnemyAccessor<'b> for DataStorage<'b> {
         EnemyLink(RefLink {
             id,
             name: match self.get_enemy_data(id) {
-                Ok(enemy) => Cow::Borrowed(enemy.get_name().unwrap()),
+                Ok(enemy) => Cow::Borrowed(enemy.get_name().unwrap().to_str().unwrap()),
                 _ => Cow::Owned(format!("Unknown Enemy #{id}")),
             },
         })

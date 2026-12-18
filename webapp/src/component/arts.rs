@@ -59,7 +59,7 @@ pub fn ArtModal(props: &ArtProps) -> Html {
     let data = get_data_storage();
     let art = data.get_art_data(props.id).unwrap();
     let art_name = match art.which().unwrap() {
-        Which::Art(art) => Cow::Borrowed(art.get_name().unwrap()),
+        Which::Art(art) => Cow::Borrowed(art.get_name().unwrap().to_str().unwrap()),
         Which::AutoAttack(_) => Cow::Owned(format!("Auto-attack #{}", props.id)),
     };
 

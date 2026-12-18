@@ -19,7 +19,7 @@ pub fn EnemyListPage() -> Html {
                 EnemyType::Unique => "Unique",
             };
             let link = EnemyLink(RefLink {
-                name: enemy.get_name().unwrap().into(),
+                name: enemy.get_name().unwrap().to_str().unwrap().into(),
                 id: enemy.get_fld_id(),
             });
             if link.0.name.is_empty() {
@@ -37,7 +37,7 @@ pub fn EnemyListPage() -> Html {
                             .get_locations()
                             .unwrap()
                             .into_iter()
-                            .map(|l| l.get_map().unwrap()),
+                            .map(|l| l.get_map().unwrap().to_str().unwrap()),
                     )}</td>
                     <td>{stats.get_phys_def().to_string()}</td>
                     <td>{stats.get_eth_def().to_string()}</td>

@@ -35,7 +35,7 @@ impl<'b> ArtAccessor<'b> for DataStorage<'b> {
                         if name.is_empty() {
                             Cow::Owned(format!("Unnamed Art #{id}"))
                         } else {
-                            Cow::Borrowed(name)
+                            Cow::Borrowed(name.to_str().unwrap())
                         }
                     }
                     Some(Which::AutoAttack(_)) => Cow::Owned(format!("Auto-Attack #{id}")),

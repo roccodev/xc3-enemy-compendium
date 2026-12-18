@@ -74,11 +74,12 @@ pub fn EnemyPage(props: &EnemyPageProps) -> Html {
         .iter()
         .filter(|loc| loc.has_img_file())
         .map(|loc| Location {
-            file_name: loc.get_img_file().unwrap().into(),
+            file_name: loc.get_img_file().unwrap().to_str().unwrap().into(),
             map_name: loc
                 .has_map()
                 .then(|| loc.get_map().ok())
                 .flatten()
+                .map(|s| s.to_str().unwrap())
                 .map(Into::into),
             img_x: loc.get_x(),
             img_z: loc.get_z(),
@@ -182,7 +183,7 @@ fn EnemyOverview(props: &EnemyProps) -> Html {
                             <option value={lv.to_string()} selected={props.level == lv}>{format!("Lv. {lv}")}</option>
                         }).collect::<Html>()}
                     </select>
-                    {" "}{&enemy.get_name().unwrap()}
+                    {" "}{&enemy.get_name().unwrap().to_str().unwrap()}
                 </h5>
                 <p class="card-text text-center">
                     {enemy.get_type().unwrap()}
@@ -350,7 +351,7 @@ fn EnemyFieldData(props: &EnemyProps) -> Html {
                     .get_locations()
                     .unwrap()
                     .into_iter()
-                    .map(|l| l.get_map().unwrap()),
+                    .map(|l| l.get_map().unwrap().to_str().unwrap()),
             ),
         ),
         (
@@ -361,7 +362,7 @@ fn EnemyFieldData(props: &EnemyProps) -> Html {
                     .get_locations()
                     .unwrap()
                     .into_iter()
-                    .map(|l| l.get_location().unwrap()),
+                    .map(|l| l.get_location().unwrap().to_str().unwrap()),
             ),
         ),
     ];
@@ -505,7 +506,7 @@ fn EnemyItemDrops(props: &EnemyProps) -> Html {
                     {item_drops.into_iter().map(|item| html! {
                         <tr>
                             <td>{item.get_type().unwrap()}</td>
-                            <td>{item.get_item().unwrap()}</td>
+                            <td>{item.get_item().unwrap().to_str().unwrap()}</td>
                             <td>{item.get_rarity().unwrap()}</td>
                             <td>{format!("{:.1}%", item.get_rate())}</td>
                             <td>{format!("{:.1}%", item.get_lucky_rate())}</td>
